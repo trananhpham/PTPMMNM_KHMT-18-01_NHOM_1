@@ -1,9 +1,9 @@
 :root {
   --bg: #f6f8fb;
   --surface: #ffffff;
-  --text: #16202a;
-  --muted: #4b5b6b;
-  --border: #d8e1ea;
+  --text: #111827;
+  --muted: #334155;
+  --border: #cbd5e1;
   --primary: #145da0;
   --primary-hover: #0e4679;
   --accent: #0f766e;
@@ -262,11 +262,17 @@ textarea { min-height: 84px; resize: vertical; }
 .card-title a { text-decoration: none; color: var(--text); }
 .card-title a:hover { color: var(--primary); text-decoration: underline; }
 .card-attribution {
-  font-size: 0.84rem;
+  font-size: 0.85rem;
   color: var(--muted);
   display: flex;
   flex-direction: column;
-  gap: 0.22rem;
+  gap: 0.24rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.card-attribution a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .card-actions {
   margin-top: auto;
@@ -298,6 +304,7 @@ textarea { min-height: 84px; resize: vertical; }
 }
 .meta-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.93rem;
 }
@@ -306,8 +313,10 @@ textarea { min-height: 84px; resize: vertical; }
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
-.meta-table th { width: 34%; color: var(--muted); font-weight: 600; }
+.meta-table th { width: 32%; color: var(--text); font-weight: 600; }
 
 /* Admin Tables */
 .table-wrap { overflow-x: auto; }
@@ -378,6 +387,7 @@ table.data-table th {
   .detail-layout { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
+  .site-header { position: static; }
   .search-form { grid-template-columns: 1fr; }
   .image-grid { grid-template-columns: 1fr; }
   .header-inner { align-items: flex-start; }
