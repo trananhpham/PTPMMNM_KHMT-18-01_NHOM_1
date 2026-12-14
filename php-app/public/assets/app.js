@@ -77,4 +77,44 @@
       copyTextWithFeedback(btn, text);
     });
   });
+
+  // Thanh công cụ Sidebar cho khu vực Quản trị (thu gọn desktop + ngăn kéo mobile)
+  var toggleBtn = document.getElementById('sidebar-toggle-btn');
+  var backdrop = document.getElementById('admin-backdrop');
+  if (toggleBtn && document.body.classList.contains('admin-body')) {
+    var storageKey = 'iv_admin_sidebar_collapsed';
+    if (window.innerWidth > 960 && localStorage.getItem(storageKey) === '1') {
+      document.body.classList.add('sidebar-collapsed');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeMobileSidebar() {
+      document.body.classList.remove('sidebar-mobile-open');
+      if (backdrop) backdrop.hidden = true;
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      if (window.innerWidth <= 960) {
+        var open = !document.body.classList.contains('sidebar-mobile-open');
+        document.body.classList.toggle('sidebar-mobile-open', open);
+        if (backdrop) backdrop.hidden = !open;
+        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      } else {
+        var collapsed = !document.body.classList.contains('sidebar-collapsed');
+        document.body.classList.toggle('sidebar-collapsed', collapsed);
+        localStorage.setItem(storageKey, collapsed ? '1' : '0');
+        toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      }
+    });
+
+    if (backdrop) {
+      backdrop.addEventListener('click', closeMobileSidebar);
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && document.body.classList.contains('sidebar-mobile-open')) {
+        closeMobileSidebar();
+      }
+    });
+  }
 })();

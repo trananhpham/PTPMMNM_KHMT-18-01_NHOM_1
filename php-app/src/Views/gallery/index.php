@@ -1,7 +1,7 @@
-<section class="panel" aria-labelledby="search-heading">
-  <h1 id="search-heading" style="font-size:1.35rem;margin-bottom:0.35rem;">Tra cứu kho ảnh bằng mô tả tiếng Việt</h1>
+<section class="panel hero-search-panel" aria-labelledby="search-heading">
+  <h1 id="search-heading" style="font-size:1.42rem;margin-bottom:0.35rem;color:var(--iv-navy);">Tra cứu kho ảnh bằng mô tả tiếng Việt</h1>
   <p style="margin-top:0;color:var(--iv-muted);font-size:0.94rem;">
-    Nhập mô tả tự nhiên bằng tiếng Việt (ví dụ: <em>"phòng máy có bảng trắng"</em>, <em>"bảng trắng"</em>) hoặc lọc theo bộ sưu tập và giấy phép tái sử dụng.
+    Nhập mô tả tự nhiên bằng tiếng Việt (hỗ trợ cả không dấu và phủ định <em>"không có ..."</em>) hoặc lọc theo bộ sưu tập và giấy phép tái sử dụng.
   </p>
 
   <form method="get" action="/" class="search-form" data-loading-text="Đang gửi mô tả tiếng Việt tới dịch vụ AI SigLIP để xếp hạng ảnh..." data-status-target="search-live-status">
@@ -56,14 +56,14 @@
 
   <div id="search-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
 
-  <div style="margin-top:0.75rem;font-size:0.86rem;color:var(--iv-muted);">
-    Gợi ý thử nhanh:
-    <a href="/?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a> ·
-    <a href="/?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a> ·
-    <a href="/?q=<?= urlencode('phố cổ hội an có đèn lồng') ?>">phố cổ hội an có đèn lồng</a> ·
-    <a href="/?q=<?= urlencode('bát phở bò') ?>">bát phở bò</a> ·
-    <a href="/?q=<?= urlencode('bàn gỗ có laptop và cốc cà phê') ?>">bàn gỗ có laptop và cốc cà phê</a> ·
-    <a href="/?q=<?= urlencode('kính hiển vi phòng thí nghiệm') ?>">kính hiển vi phòng thí nghiệm</a>
+  <div class="quick-chips">
+    <span>Gợi ý thử nhanh:</span>
+    <a class="chip-link" href="/?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a>
+    <a class="chip-link" href="/?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a>
+    <a class="chip-link" href="/?q=<?= urlencode('phố cổ hội an có đèn lồng') ?>">phố cổ hội an có đèn lồng</a>
+    <a class="chip-link" href="/?q=<?= urlencode('bát phở bò') ?>">bát phở bò</a>
+    <a class="chip-link" href="/?q=<?= urlencode('bàn gỗ có laptop và cốc cà phê') ?>">bàn gỗ có laptop và cốc cà phê</a>
+    <a class="chip-link" href="/?q=<?= urlencode('kính hiển vi phòng thí nghiệm') ?>">kính hiển vi phòng thí nghiệm</a>
   </div>
 </section>
 
