@@ -1,6 +1,6 @@
 <section class="panel">
   <h1>Nhúng thư viện ảnh sang trang web khác</h1>
-  <p style="color:var(--muted);">
+  <p style="color:var(--iv-muted);">
     Chọn bộ sưu tập hoặc câu mô tả mẫu để tạo mã nhúng. Trên trang nhúng, người xem vẫn nhập được mô tả tiếng Việt, mở được tệp ảnh gốc và thấy đầy đủ <strong>tác giả, nguồn, giấy phép</strong> của từng tệp.
   </p>
 
@@ -43,5 +43,5 @@
 
 <section class="panel">
   <h2 style="font-size:1.05rem;">Xem trước trực tiếp khung nhúng</h2>
-  <iframe src="<?= e($embedUrl) ?>" title="Xem trước thư viện ảnh nhúng" style="width:100%;min-height:560px;border:1px solid var(--border);border-radius:10px;"></iframe>
+  <iframe src="<?= e($embedUrl) ?>" title="Xem trước thư viện ảnh nhúng" style="width:100%;min-height:560px;border:1px solid var(--iv-border);border-radius:10px;"></iframe>
 </section>

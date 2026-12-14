@@ -29,7 +29,7 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
     <?php endif; ?>
 
     <?php if (!empty($image['description_tags'])): ?>
-      <p style="color:var(--muted);"><?= e((string) $image['description_tags']) ?></p>
+      <p style="color:var(--iv-muted);"><?= e((string) $image['description_tags']) ?></p>
     <?php endif; ?>
 
     <h2 style="font-size:1.05rem;margin-top:1.1rem;">Thông tin ghi công &amp; Quyền tái sử dụng</h2>
@@ -45,7 +45,7 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
           <div style="margin-top:0.3rem;">
             <a href="<?= e((string) $license['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e((string) $license['label']) ?></a>
           </div>
-          <div style="margin-top:0.25rem;font-size:0.86rem;color:var(--muted);"><?= e((string) $license['summary']) ?></div>
+          <div style="margin-top:0.25rem;font-size:0.86rem;color:var(--iv-muted);"><?= e((string) $license['summary']) ?></div>
         </td>
       </tr>
       <tr>
@@ -84,7 +84,7 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
       </tr>
     </table>
 
-    <div style="margin-top:1rem;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:0.75rem;font-size:0.86rem;">
+    <div style="margin-top:1rem;background:#f8fafc;border:1px solid var(--iv-border);border-radius:8px;padding:0.75rem;font-size:0.86rem;">
       <strong>Mẫu ghi công gợi ý (chuẩn Wikimedia TASL):</strong><br>
       "<?= e((string) $image['title']) ?>" — Tác giả: <?= e((string) $image['author_name']) ?> · Nguồn: <?= e($sourceUrl) ?> · Giấy phép: <?= e((string) $license['code']) ?> (<?= e((string) $license['url']) ?>).
     </div>

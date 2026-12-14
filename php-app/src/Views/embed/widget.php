@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="<?= e(absolute_url('/assets/style.css')) ?>">
   <style>
     body { background: #ffffff; padding: 0.75rem; }
-    .embed-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-bottom: 0.9rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+    .embed-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-bottom: 0.9rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--iv-border); }
     .embed-bar .form-group { flex: 1 1 200px; }
   </style>
 </head>

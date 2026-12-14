@@ -2,7 +2,7 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
     <div>
       <h1 style="margin:0;font-size:1.35rem;">Quản lý kho ảnh &amp; Giấy phép</h1>
-      <p style="margin:0.25rem 0 0;color:var(--muted);font-size:0.9rem;">
+      <p style="margin:0.25rem 0 0;color:var(--iv-muted);font-size:0.9rem;">
         CSDL hiện tại: <code><?= e($dbDriver) ?></code> ·
         Dịch vụ AI Python:
         <?php if ($aiHealth['ok']): ?>
@@ -61,7 +61,7 @@
 <section class="panel">
   <h2 style="font-size:1.05rem;">Danh sách ảnh (<?= count($images) ?>)</h2>
   <?php if (empty($images)): ?>
-    <p style="color:var(--muted);">Chưa có ảnh nào khớp bộ lọc.</p>
+    <p style="color:var(--iv-muted);">Chưa có ảnh nào khớp bộ lọc.</p>
   <?php else: ?>
     <div class="table-wrap">
       <table class="data-table">
@@ -86,17 +86,17 @@
               </td>
               <td>
                 <strong><?= e((string) $img['title']) ?></strong><br>
-                <span style="font-size:0.82rem;color:var(--muted);">
+                <span style="font-size:0.82rem;color:var(--iv-muted);">
                   <?= $col !== null ? e((string) $col['name']) : '—' ?>
                 </span>
                 <?php if (!empty($img['description_tags'])): ?>
-                  <div style="font-size:0.82rem;color:var(--muted);margin-top:0.2rem;"><?= e((string) $img['description_tags']) ?></div>
+                  <div style="font-size:0.82rem;color:var(--iv-muted);margin-top:0.2rem;"><?= e((string) $img['description_tags']) ?></div>
                 <?php endif; ?>
               </td>
               <td style="font-size:0.85rem;">
                 <div><strong><?= e((string) $img['author_name']) ?></strong></div>
                 <div><span class="badge badge-license"><?= e((string) $img['license_code']) ?></span></div>
-                <div style="color:var(--muted);word-break:break-word;"><?= e((string) $img['source_url']) ?></div>
+                <div style="color:var(--iv-muted);word-break:break-word;"><?= e((string) $img['source_url']) ?></div>
               </td>
               <td>
                 <span class="badge <?= ($img['status'] ?? '') === 'published' ? 'badge-published' : 'badge-hidden' ?>">
@@ -107,7 +107,7 @@
                 <?php $idxSt = (string) ($img['index_status'] ?? 'pending'); ?>
                 <span class="badge badge-<?= e($idxSt) ?>"><?= e($idxSt) ?></span>
                 <?php if (!empty($img['index_error'])): ?>
-                  <div style="font-size:0.78rem;color:var(--error-text);max-width:200px;margin-top:0.2rem;"><?= e((string) $img['index_error']) ?></div>
+                  <div style="font-size:0.78rem;color:var(--iv-error-text);max-width:200px;margin-top:0.2rem;"><?= e((string) $img['index_error']) ?></div>
                 <?php endif; ?>
               </td>
               <td>

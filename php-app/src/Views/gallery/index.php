@@ -1,6 +1,6 @@
 <section class="panel" aria-labelledby="search-heading">
   <h1 id="search-heading" style="font-size:1.35rem;margin-bottom:0.35rem;">Tra cứu kho ảnh bằng mô tả tiếng Việt</h1>
-  <p style="margin-top:0;color:var(--muted);font-size:0.94rem;">
+  <p style="margin-top:0;color:var(--iv-muted);font-size:0.94rem;">
     Nhập mô tả tự nhiên bằng tiếng Việt (ví dụ: <em>"phòng máy có bảng trắng"</em>, <em>"bảng trắng"</em>) hoặc lọc theo bộ sưu tập và giấy phép tái sử dụng.
   </p>
 
@@ -47,7 +47,7 @@
 
   <div id="search-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
 
-  <div style="margin-top:0.75rem;font-size:0.86rem;color:var(--muted);">
+  <div style="margin-top:0.75rem;font-size:0.86rem;color:var(--iv-muted);">
     Gợi ý thử nhanh:
     <a href="/?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a> ·
     <a href="/?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a> ·
@@ -81,7 +81,7 @@
       <?php endif; ?>
     </h2>
     <?php if ($searchMeta !== null): ?>
-      <span style="font-size:0.85rem;color:var(--muted);">
+      <span style="font-size:0.85rem;color:var(--iv-muted);">
         Xếp hạng trên <?= (int) $searchMeta['total_candidates'] ?> ảnh công bố · <?= (int) $searchMeta['latency_ms'] ?> ms
       </span>
     <?php endif; ?>
@@ -90,7 +90,7 @@
   <?php if (empty($items) && $searchError === null): ?>
     <div class="panel" role="status" aria-live="polite">
       <p style="margin:0 0 0.6rem;"><strong>Không tìm thấy ảnh phù hợp</strong> với tiêu chí hiện tại.</p>
-      <p style="margin:0;color:var(--muted);font-size:0.92rem;">
+      <p style="margin:0;color:var(--iv-muted);font-size:0.92rem;">
         Bạn có thể thử diễn đạt lại câu mô tả bằng tiếng Việt rõ hơn, bỏ bộ lọc bộ sưu tập/giấy phép hoặc duyệt toàn bộ kho ảnh.
       </p>
     </div>

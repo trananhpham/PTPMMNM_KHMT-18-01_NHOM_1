@@ -5,13 +5,13 @@ $returnTo = (string) ($_GET['return_to'] ?? '');
 ?>
 <section class="panel" style="max-width:780px;margin:0 auto;">
   <h1><?= $isEdit ? 'Chỉnh sửa ảnh &amp; thông tin ghi công' : 'Tải ảnh mới vào kho' ?></h1>
-  <p style="color:var(--muted);font-size:0.92rem;">
+  <p style="color:var(--iv-muted);font-size:0.92rem;">
     Mọi ảnh trong kho bắt buộc có đủ <strong>tên ảnh, tác giả, nguồn và giấy phép</strong> theo chuẩn ghi công.
   </p>
 
   <?php if ($isEdit): ?>
     <div style="margin-bottom:1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
-      <img src="<?= e(absolute_url((string) $image['thumb_path'])) ?>" alt="<?= e((string) $image['title']) ?>" style="width:160px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--border);">
+      <img src="<?= e(absolute_url((string) $image['thumb_path'])) ?>" alt="<?= e((string) $image['title']) ?>" style="width:160px;height:120px;object-fit:cover;border-radius:8px;border:1px solid var(--iv-border);">
       <div>
         <div><strong>Mã ảnh:</strong> <code><?= e((string) $image['id']) ?></code></div>
         <div><strong>Trạng thái chỉ mục:</strong> <span class="badge badge-<?= e((string) $image['index_status']) ?>"><?= e((string) $image['index_status']) ?></span></div>

@@ -2,7 +2,7 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
     <div>
       <h1 style="margin:0;font-size:1.35rem;">Rà soát kết quả tìm kiếm (Truy vấn 1 &amp; 2 thuộc tính)</h1>
-      <p style="margin:0.25rem 0 0;color:var(--muted);font-size:0.92rem;">
+      <p style="margin:0.25rem 0 0;color:var(--iv-muted);font-size:0.92rem;">
         Đưa các mô tả tiếng Việt thử nghiệm vào hệ thống, kiểm tra vị trí ảnh đúng tham chiếu và đối chiếu ảnh chỉ khớp một thuộc tính.
       </p>
     </div>
@@ -50,7 +50,7 @@
       <div class="stat-box">
         <div class="stat-label"><?= e($title) ?> (<?= $n ?> câu)</div>
         <div class="stat-value">Top-1: <?= $b['top1'] ?>/<?= $n ?> (<?= $top1Pct ?>%)</div>
-        <div style="font-size:0.86rem;color:var(--muted);margin-top:0.3rem;">
+        <div style="font-size:0.86rem;color:var(--iv-muted);margin-top:0.3rem;">
           Top-3: <?= $b['top3'] ?>/<?= $n ?> (<?= $top3Pct ?>%) · MRR: <strong><?= number_format($mrr, 3) ?></strong>
           <?php if ($b['has_partial'] > 0): ?>
             <br>Đứng trước ảnh chỉ khớp 1 phần: <strong><?= $b['beat_partial'] ?>/<?= $b['has_partial'] ?></strong>
@@ -70,7 +70,7 @@
           "<?= e((string) $q['query_text']) ?>"
           <span class="badge"><?= (int) $q['attribute_count'] ?> thuộc tính</span>
         </h2>
-        <div style="font-size:0.85rem;color:var(--muted);margin-top:0.2rem;">
+        <div style="font-size:0.85rem;color:var(--iv-muted);margin-top:0.2rem;">
           Người viết mô tả: <strong><?= e((string) ($q['author_group'] ?? '')) ?></strong> · Thời gian xử lý: <?= (int) $res['latency_ms'] ?> ms
           <?php if (!empty($q['notes'])): ?> · <?= e((string) $q['notes']) ?><?php endif; ?>
         </div>
@@ -108,7 +108,7 @@
               <td><img class="mini-thumb" src="<?= e(absolute_url((string) $img['thumb_path'])) ?>" alt="<?= e((string) $img['title']) ?>"></td>
               <td>
                 <a href="/image/<?= urlencode((string) $img['id']) ?>"><strong><?= e((string) $img['title']) ?></strong></a>
-                <div style="font-size:0.8rem;color:var(--muted);"><?= e((string) $img['author_name']) ?> · <?= e((string) $img['license_code']) ?></div>
+                <div style="font-size:0.8rem;color:var(--iv-muted);"><?= e((string) $img['author_name']) ?> · <?= e((string) $img['license_code']) ?></div>
               </td>
               <td>
                 <?php if ($row['label'] === 'exact'): ?>
@@ -120,7 +120,7 @@
                 <?php endif; ?>
               </td>
               <td><strong><?= number_format((float) $row['score'], 4) ?></strong></td>
-              <td style="font-size:0.83rem;color:var(--muted);">
+              <td style="font-size:0.83rem;color:var(--iv-muted);">
                 Vision: <?= number_format((float) $row['vision_score'], 4) ?>
                 <?php if ($row['meta_score'] !== null): ?>
                   <br>Meta: <?= number_format((float) $row['meta_score'], 4) ?>
@@ -140,7 +140,7 @@
 <section class="panel">
   <h2 style="font-size:1.08rem;">Danh sách mô tả thử đã lưu (<?= count($queries) ?>)</h2>
   <?php if (empty($queries)): ?>
-    <p style="color:var(--muted);">Chưa có mô tả kiểm thử nào.</p>
+    <p style="color:var(--iv-muted);">Chưa có mô tả kiểm thử nào.</p>
   <?php else: ?>
     <div class="table-wrap">
       <table class="data-table">
