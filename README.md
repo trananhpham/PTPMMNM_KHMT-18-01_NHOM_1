@@ -1,29 +1,96 @@
 # Kho ảnh tra cứu bằng mô tả tiếng Việt (Đề tài 21 — FIT4111)
 
-Ứng dụng web cho phép người dùng tra cứu ảnh trong kho bằng **mô tả tiếng Việt tự nhiên**, xem trước, mở tệp ảnh gốc và luôn nắm rõ **tác giả, nguồn và giấy phép tái sử dụng** của từng tệp — kể cả khi nhúng sang trang web độc lập và trên điện thoại.
+Ứng dụng web cho phép người dùng tra cứu ảnh trong kho bằng **mô tả tiếng Việt tự nhiên**, xem trước, mở tệp ảnh gốc và luôn nắm rõ **tác giả, nguồn và giấy phép tái sử dụng** (chuẩn TASL của Wikimedia Commons) của từng tệp — kể cả khi nhúng sang trang web độc lập và trên điện thoại.
 
 ---
 
-## 1. Người dùng & Chức năng chính
+## 1. Hướng dẫn Cài đặt & Chạy ứng dụng
+
+### Yêu cầu môi trường đã kiểm chứng
+- **PHP:** 8.2+ (đã kiểm chứng trên **8.3.37**; các extension bắt buộc: `pdo`, `pdo_pgsql` hoặc `pdo_mysql`, `curl`, `gd`, `mbstring`, `fileinfo`, `openssl`).
+- **Python:** 3.10+ (tương thích 3.10–3.14) — các gói trong [python-service/requirements.txt](python-service/requirements.txt): `fastapi`, `uvicorn`, `torch`, `transformers`, `sentencepiece`, `protobuf`, `Pillow`, `numpy`, `pymongo`, `python-dotenv`, `requests`, `pytest`.
+- **Cơ sở dữ liệu:** PostgreSQL 15+ hoặc MySQL 8.0+ (bản bàn giao Linux từ CSDL rỗng; hỗ trợ MongoDB cục bộ/Atlas khi phát triển qua `DB_DRIVER=mongodb`).
+- **Phần cứng:** CPU đa nhân (không bắt buộc GPU; tự dùng CUDA nếu có), RAM ≥ 8 GB, dung lượng trống ≥ 4 GB (lưu trọng số SigLIP Multilingual ~1,5 GB).
+
+### A. Cài đặt & chạy từ CSDL rỗng trên Linux (Ubuntu/Debian)
+
+1. **Cài gói hệ thống:**
+```bash
+sudo apt update
+sudo apt install -y php8.2-cli php8.2-pdo php8.2-pgsql php8.2-mysql php8.2-curl php8.2-gd php8.2-mbstring \
+    python3 python3-venv python3-pip postgresql curl
+```
+
+2. **Tạo CSDL rỗng (ví dụ PostgreSQL):**
+```bash
+sudo -u postgres psql -c "CREATE DATABASE vietnamese_image_vault;"
+```
+
+3. **Tạo tệp `.env` và dựng môi trường bằng script Shell:**
+```bash
+cp .env.example .env
+# Chỉnh DB_DRIVER=pgsql (hoặc mysql) và DB_USER / DB_PASS trong .env
+bash scripts/setup.sh
+```
+
+4. **Khởi chạy ứng dụng (tự chạy Python AI, nạp dữ liệu mẫu và bật Web PHP):**
+```bash
+bash scripts/run.sh
+```
+
+### B. Cài đặt & chạy nhanh trên Windows (PowerShell)
+
+1. **Tạo tệp cấu hình `.env` từ [.env.example](.env.example):**
+   - Nếu dùng **MongoDB cục bộ**: đặt `DB_DRIVER=mongodb`, `MONGODB_URI=mongodb://127.0.0.1:27017`, `MONGODB_DB=vietnamese_image_vault` và khởi động `mongod`.
+   - Nếu dùng **PostgreSQL/MySQL**: đặt `DB_DRIVER=pgsql` (hoặc `mysql`), nạp schema từ [database/schema_pgsql.sql](database/schema_pgsql.sql) hoặc [database/schema_mysql.sql](database/schema_mysql.sql).
+
+2. **Tạo môi trường ảo Python và cài thư viện AI:**
+```powershell
+python -m venv python-service\.venv
+.\python-service\.venv\Scripts\pip install -r python-service\requirements.txt
+```
+*(Nếu gặp lỗi kết nối `xethub.hf.co` khi tải trọng số HuggingFace, đặt biến môi trường `HF_HUB_DISABLE_XET=1` trước khi khởi động dịch vụ Python.)*
+
+3. **Bật extension PHP trong `php.ini`:** bỏ dấu `;` ở `extension_dir = "ext"` và các extension `curl`, `fileinfo`, `gd`, `mbstring`, `openssl`, `pdo_pgsql`, `pdo_mysql`, `pdo_sqlite`.
+
+4. **Khởi chạy toàn bộ hệ thống:**
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_windows.ps1
+```
+
+### C. Địa chỉ truy cập & Kiểm thử tự động
+- **Web chính:** `http://127.0.0.1:8080`
+- **Đăng nhập quản trị demo:** `http://127.0.0.1:8080/login` (tài khoản mặc định trong `.env`: `admin` / `admin123`)
+- **Trang nhúng (iframe):** `http://127.0.0.1:8080/embed`
+- **Tài liệu API Python (Swagger):** `http://127.0.0.1:8001/docs`
+- **Chạy kiểm thử tự động PHP–Python & Benchmark:**
+```bash
+bash scripts/test.sh
+```
+
+---
+
+## 2. Người dùng & Chức năng chính
 
 ### Vai trò người dùng
-- **Người dùng cuối (Viewer):** Duyệt kho ảnh theo bộ sưu tập/giấy phép, nhập mô tả tiếng Việt để tìm ảnh, xem trang chi tiết đầy đủ ghi công (chuẩn TASL của Wikimedia Commons) và mở tệp ảnh gốc.
+- **Người dùng cuối (Viewer):** Duyệt kho ảnh theo bộ sưu tập/giấy phép, nhập mô tả tiếng Việt để tìm ảnh, xem trang chi tiết đầy đủ ghi công (chuẩn TASL) và mở tệp ảnh gốc.
 - **Người quản trị / phụ trách kho (Admin):** Quản lý bộ sưu tập, tải ảnh kèm thông tin ghi công bắt buộc, sửa/ẩn/gỡ ảnh (đồng bộ ngay với chỉ mục tìm kiếm), rà soát chất lượng tìm kiếm trên tập mô tả thử (1 & 2 thuộc tính), dựng lại chỉ mục (Re-index) và tạo mã nhúng.
 
 ### 5 nhóm chức năng bắt buộc
 1. **Quản lý kho ảnh và giấy phép:** Tạo bộ sưu tập, tải ảnh (kiểm tra MIME/kích thước/SHA-256 chống trùng), bắt buộc khai báo tác giả, nguồn, giấy phép; sửa, ẩn hoặc gỡ ảnh tự động đồng bộ chỉ mục; khi dịch vụ AI lỗi/timeout vẫn giữ ảnh đã lưu kèm nút **Thử lập chỉ mục lại** mà không tạo bản ghi trùng.
 2. **Duyệt và mở ảnh:** Lọc theo bộ sưu tập/giấy phép, xem ảnh thu nhỏ, mở tệp ảnh gốc độ phân giải đầy đủ và xem trang chi tiết ghi công.
 3. **Tìm theo mô tả tiếng Việt:** PHP gửi câu mô tả và danh sách ảnh công bố (`published`) sang Python; Python xếp hạng bằng **SigLIP Multilingual** (`google/siglip-base-patch16-256-multilingual`); PHP lọc quyền công bố và hiển thị trạng thái rõ ràng khi đang xử lý, lỗi hoặc không có kết quả.
-4. **Rà soát kết quả:** Đưa bộ mô tả thử (có phân loại **1 thuộc tính** và **2 thuộc tính**) vào hệ thống, xem hạng (Rank) ảnh đúng, đối chiếu trực tiếp với ảnh chỉ khớp 1 thuộc tính, sửa metadata hoặc bấm **Dựng lại chỉ mục (Re-index)** rồi kiểm tra lại.
+4. **Rà soát kết quả (`/admin/eval`):** Đưa bộ mô tả thử (phân loại **1 thuộc tính** và **2 thuộc tính**) vào hệ thống, xem hạng (Rank) ảnh đúng, đối chiếu trực tiếp với ảnh chỉ khớp 1 thuộc tính, sửa metadata hoặc bấm **Dựng lại chỉ mục (Re-index)** rồi kiểm tra lại.
 5. **Nhúng thư viện:** Cung cấp trang nhúng `/embed` (iframe) và Public Read API `/api/public/search` (bật CORS), đi kèm ví dụ trang HTML độc lập [examples/embed-demo.html](examples/embed-demo.html) giữ nguyên tác giả, giấy phép và nút mở ảnh gốc.
 
 ---
 
-## 2. Kiến trúc & Hợp đồng HTTP/JSON (PHP ↔ Python)
+## 3. Kiến trúc hệ thống & Hợp đồng HTTP/JSON (PHP ↔ Python)
 
-- **PHP 8.2+ (MVC nhẹ + Repository Pattern):** Xử lý giao diện, kiểm tra dữ liệu, phân quyền, nghiệp vụ, ghi CSDL qua `RepositoryFactory` (hỗ trợ PostgreSQL/MySQL bằng PDO cho bản bàn giao Linux, và MongoDB tạm cho giai đoạn phát triển).
-- **Python 3.10+ (FastAPI + Uvicorn):** Dịch vụ AI độc lập tải mô hình `google/siglip-base-patch16-256-multilingual`, tính điểm kết hợp giữa thị giác và metadata (`Hybrid = alpha * S_vision + (1 - alpha) * S_meta`, hỗ trợ so sánh trực tiếp với chế độ `vision_only`).
-- **Kho tệp ảnh:** Ảnh gốc lưu tại `php-app/public/storage/uploads/originals/`, ảnh thu nhỏ tại `php-app/public/storage/uploads/thumbs/`, tham chiếu đường dẫn & vector đặc trưng trong CSDL.
+### Kiến trúc tổng thể
+- **PHP 8.2+ (MVC nhẹ + Repository Pattern):** Xử lý giao diện, kiểm tra dữ liệu, phân quyền, nghiệp vụ, ghi CSDL qua `RepositoryFactory` (chuyển đổi linh hoạt giữa `pgsql`/`mysql` qua PDO và `mongodb` qua internal bridge mà không sửa Controller/View).
+- **Python 3.10+ (FastAPI + Uvicorn):** Dịch vụ AI độc lập tải mô hình `google/siglip-base-patch16-256-multilingual`, tách thuộc tính tiếng Việt (`có`, `với`, `và`, `kèm`, `cùng`) bằng phép hội mờ Gödel t-norm (`min`) và tính điểm kết hợp giữa thị giác với metadata (`Hybrid` dùng chuẩn hóa z-score khử modality gap, hỗ trợ đối chiếu trực tiếp với chế độ `vision_only` và `meta_only`).
+- **Kho tệp ảnh:** Ảnh gốc lưu tại `php-app/public/storage/uploads/originals/`, ảnh thu nhỏ tại `php-app/public/storage/uploads/thumbs/`, tham chiếu đường dẫn & vector đặc trưng 768 chiều trong CSDL.
 
 ### Cấu trúc Yêu cầu / Phản hồi JSON mẫu
 
@@ -57,7 +124,7 @@
   "candidate_ids": ["demo-img-01", "demo-img-02", "demo-img-03"],
   "top_k": 12,
   "mode": "hybrid",
-  "alpha": 0.8,
+  "alpha": 0.5,
   "apply_threshold": true
 }
 
@@ -65,67 +132,20 @@
 {
   "query": "phòng máy có bảng trắng",
   "mode": "hybrid",
-  "alpha": 0.8,
+  "alpha": 0.5,
   "total_candidates": 3,
   "results": [
     {
       "image_id": "demo-img-01",
-      "score": 0.2415,
+      "score": 0.926,
       "vision_score": 0.2180,
-      "meta_score": 0.3355,
+      "meta_score": 0.8850,
       "siglip_prob": 0.784
     }
   ],
   "latency_ms": 148
 }
 ```
-
----
-
-## 3. Cấu hình máy đã thử, Phiên bản & Hướng dẫn Cài và Chạy (Linux)
-
-### Môi trường đã kiểm chứng
-- **PHP:** 8.3.37 (extensions: `pdo`, `pdo_pgsql`, `pdo_mysql`, `curl`, `gd`, `mbstring`, `fileinfo`, `openssl`).
-- **Python:** 3.14.2 (tương thích Python 3.10+ trên Ubuntu/Debian Linux) — `torch`, `transformers`, `fastapi`, `uvicorn`, `sentencepiece`, `Pillow`, `numpy`.
-- **CSDL:** PostgreSQL 15+ / MySQL 8.0+ (bản bàn giao Linux từ CSDL rỗng; hỗ trợ tạm MongoDB Atlas khi phát triển qua `DB_DRIVER=mongodb`).
-- **Phần cứng thử nghiệm:** CPU đa nhân (chạy tốt không cần GPU; tự động tận dụng CUDA nếu có), RAM ≥ 8 GB, dung lượng trống ≥ 4 GB (lưu trọng số SigLIP ~1.5 GB).
-
-### Cài đặt & chạy từ CSDL rỗng trên Linux (Ubuntu/Debian)
-
-1. **Cài gói hệ thống:**
-```bash
-sudo apt update
-sudo apt install -y php8.2-cli php8.2-pdo php8.2-pgsql php8.2-mysql php8.2-curl php8.2-gd php8.2-mbstring \
-    python3 python3-venv python3-pip postgresql curl
-```
-
-2. **Tạo CSDL rỗng (ví dụ PostgreSQL):**
-```bash
-sudo -u postgres psql -c "CREATE DATABASE vietnamese_image_vault;"
-```
-
-3. **Tạo cấu hình mẫu `.env` và dựng môi trường bằng script Shell:**
-```bash
-cp .env.example .env
-# Chỉnh sửa DB_DRIVER=pgsql (hoặc mysql) và DB_USER/DB_PASS trong .env
-bash scripts/setup.sh
-```
-
-4. **Chạy ứng dụng (tự khởi động Python AI, nạp dữ liệu mẫu và chạy Web PHP):**
-```bash
-bash scripts/run.sh
-```
-- Web chính: `http://127.0.0.1:8080`
-- Đăng nhập quản trị demo: `http://127.0.0.1:8080/login` (tài khoản mặc định trong `.env`: `admin` / `admin123`)
-- Trang nhúng: `http://127.0.0.1:8080/embed`
-- Tài liệu API Python (Swagger): `http://127.0.0.1:8001/docs`
-
-5. **Chạy kiểm thử tự động PHP–Python & Benchmark:**
-```bash
-bash scripts/test.sh
-```
-
-*(Trên Windows để phát triển nhanh, chạy `powershell -ExecutionPolicy Bypass -File scripts\run_windows.ps1`.)*
 
 ---
 
