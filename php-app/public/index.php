@@ -53,6 +53,10 @@ try {
 
     // --- Public routes ---
     if ($path === '/' && $method === 'GET') {
+        $galleryCtrl->homeOrGallery();
+        exit;
+    }
+    if ($path === '/gallery' && $method === 'GET') {
         $galleryCtrl->index();
         exit;
     }

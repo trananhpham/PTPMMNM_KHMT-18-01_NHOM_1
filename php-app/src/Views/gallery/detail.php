@@ -5,7 +5,8 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
 ?>
 <div style="margin-bottom:1rem;" class="inline-actions">
   <a href="javascript:history.back()" class="btn btn-secondary btn-sm">&larr; Quay lại</a>
-  <a href="/" class="btn btn-secondary btn-sm">Trang tra cứu</a>
+  <a href="/gallery" class="btn btn-secondary btn-sm">Kho ảnh &amp; Tra cứu</a>
+  <a href="/" class="btn btn-secondary btn-sm">Trang chủ</a>
   <?php if (is_admin()): ?>
     <a href="/admin/images/<?= urlencode((string) $image['id']) ?>/edit" class="btn btn-accent btn-sm">Chỉnh sửa metadata / ghi công</a>
   <?php endif; ?>
@@ -68,7 +69,7 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
         <th>Bộ sưu tập</th>
         <td>
           <?php if ($collection !== null): ?>
-            <a href="/?collection=<?= urlencode((string) $collection['slug']) ?>"><?= e((string) $collection['name']) ?></a>
+            <a href="/gallery?collection=<?= urlencode((string) $collection['slug']) ?>"><?= e((string) $collection['name']) ?></a>
           <?php else: ?>
             Không xác định
           <?php endif; ?>
