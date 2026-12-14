@@ -130,7 +130,7 @@ class SigLIPEngine:
 
     @staticmethod
     def decompose_vietnamese_attributes(query: str) -> list[str]:
-        """Tách câu mô tả tiếng Việt đa thuộc tính theo từ nối tự nhiên (có, với, và, kèm, cùng).
+        """Tách câu mô tả tiếng Việt đa thuộc tính theo từ nối tự nhiên (có, với, và, kèm, cùng, cả có dấu và không dấu).
 
         Trả về danh sách mệnh đề con khi phát hiện >= 2 thuộc tính để áp dụng phép hội mờ (Gödel t-norm min),
         giúp chống thiên lệch 1 thuộc tính (single-attribute dominance) trong không gian SigLIP.
@@ -138,10 +138,38 @@ class SigLIPEngine:
         cleaned = " ".join(query.strip().split())
         parts = [
             p.strip(" ,.;:-")
-            for p in re.split(r"\s+(?:có|với|và|kèm|cùng)\s+", cleaned, flags=re.IGNORECASE)
+            for p in re.split(
+                r"\s+(?:có|co|với|voi|và|va|kèm|kem|cùng|cung)\s+",
+                cleaned,
+                flags=re.IGNORECASE,
+            )
         ]
         parts = [p for p in parts if len(p) >= 3]
         if len(parts) < 2:
             return []
         return parts[:4]
+
+    @staticmethod
+    def parse_vietnamese_query(query: str) -> tuple[str, list[str], list[str]]:
+        """Tách câu truy vấn tiếng Việt thành (phần khẳng định, các mệnh đề con khẳng định, các mệnh đề phủ định).
+
+        Ví dụ: "phòng máy không có bảng trắng" -> ("phòng máy", [], ["bảng trắng"])
+        """
+        cleaned = " ".join(query.strip().split())
+        neg_parts = re.split(
+            r"\s+(?:không\s+có|khong\s+co|chưa\s+có|chua\s+co|không\s+chứa|khong\s+chua)\s+",
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        pos_query = neg_parts[0].strip(" ,.;:-") if neg_parts else cleaned
+        negated: list[str] = []
+        for raw_neg in neg_parts[1:]:
+            for sub in re.split(r"\s+(?:và|va|hoặc|hoac|,)\s+", raw_neg, flags=re.IGNORECASE):
+                c = sub.strip(" ,.;:-")
+                if len(c) >= 2:
+                    negated.append(c)
+
+        effective_pos = pos_query if pos_query else cleaned
+        sub_clauses = SigLIPEngine.decompose_vietnamese_attributes(effective_pos)
+        return effective_pos, sub_clauses, negated[:3]
 

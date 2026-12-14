@@ -27,15 +27,22 @@ final class MongoBridgeClient
             throw new RuntimeException('Không thể khởi tạo cURL tới MongoDB bridge.');
         }
 
+        $headers = [
+            'Content-Type: application/json; charset=utf-8',
+            'Accept: application/json',
+        ];
+        $token = AppConfig::internalApiToken();
+        if ($token !== '') {
+            $headers[] = 'X-Internal-Token: ' . $token;
+        }
+
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
             CURLOPT_CONNECTTIMEOUT => 5,
             CURLOPT_TIMEOUT => 20,
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json; charset=utf-8',
-                'Accept: application/json',
-            ],
+            CURLOPT_NOPROXY => '127.0.0.1,localhost',
+            CURLOPT_HTTPHEADER => $headers,
             CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
 

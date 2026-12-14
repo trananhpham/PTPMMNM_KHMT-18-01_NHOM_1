@@ -26,6 +26,7 @@ class Settings:
     DB_DRIVER: str = os.getenv("DB_DRIVER", "pgsql").lower()
     MONGODB_URI: str = os.getenv("MONGODB_URI", "")
     MONGODB_DB: str = os.getenv("MONGODB_DB", "vietnamese_image_vault")
+    INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "").strip()
 
     # Dùng cho kiểm thử không tải model thật (chỉ dùng nội bộ unit test nếu cần)
     MOCK_MODEL: bool = os.getenv("SIGLIP_MOCK_MODEL", "false").lower() == "true"

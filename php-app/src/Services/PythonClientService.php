@@ -90,6 +90,21 @@ final class PythonClientService
         return $this->request('POST', '/search', $payload, AppConfig::pythonSearchTimeout());
     }
 
+    /**
+     * Tìm các ảnh tương tự về mặt thị giác dựa trên vector SigLIP đã lưu.
+     * @param list<string>|null $candidateIds
+     * @return array{ok:bool,status:int,data:?array,error:?string}
+     */
+    public function similar(string $imageId, ?array $candidateIds = null, int $topK = 4): array
+    {
+        $payload = [
+            'image_id' => $imageId,
+            'candidate_ids' => $candidateIds,
+            'top_k' => max(1, min(24, $topK)),
+        ];
+        return $this->request('POST', '/similar', $payload, AppConfig::pythonSearchTimeout());
+    }
+
     /** @return array{ok:bool,status:int,data:?array,error:?string} */
     private function request(string $method, string $path, ?array $payload, int $timeout): array
     {
@@ -100,11 +115,17 @@ final class PythonClientService
         }
 
         $headers = ['Accept: application/json'];
+        $token = AppConfig::internalApiToken();
+        if ($token !== '') {
+            $headers[] = 'X-Internal-Token: ' . $token;
+        }
+
         $opts = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => AppConfig::pythonConnectTimeout(),
             CURLOPT_TIMEOUT => $timeout,
             CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_NOPROXY => '127.0.0.1,localhost',
         ];
 
         if ($payload !== null) {
