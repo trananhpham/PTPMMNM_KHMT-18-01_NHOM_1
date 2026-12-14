@@ -63,33 +63,50 @@ final class GalleryController
             }
         }
 
-        // Chọn tối đa 4 ảnh tiêu biểu đa chủ đề cho Hero & Preview
-        $preferredIds = ['img-01', 'img-25', 'img-27', 'img-28', 'img-07', 'img-09'];
+        // Chọn 3 ảnh nổi bật cho Floating Organic Cards ở Hero và 6 ảnh đa chủ đề cho lưới 3 cột 4/5
+        $preferredHeroIds = ['img-01', 'img-25', 'img-27'];
+        $preferredFeaturedIds = ['img-01', 'img-07', 'img-09', 'img-25', 'img-27', 'img-28', 'img-02', 'img-10'];
         $byId = [];
         foreach ($published as $img) {
             $byId[(string) $img['id']] = $img;
         }
+
         $heroImages = [];
-        foreach ($preferredIds as $pid) {
+        foreach ($preferredHeroIds as $pid) {
             if (isset($byId[$pid])) {
                 $heroImages[] = $byId[$pid];
             }
-            if (count($heroImages) >= 4) {
-                break;
-            }
         }
-        if (count($heroImages) < 4) {
+        if (count($heroImages) < 3) {
             foreach ($published as $img) {
                 if (!in_array($img, $heroImages, true)) {
                     $heroImages[] = $img;
                 }
-                if (count($heroImages) >= 4) {
+                if (count($heroImages) >= 3) {
                     break;
                 }
             }
         }
 
-        $featuredImages = array_slice($heroImages, 0, 4);
+        $featuredImages = [];
+        foreach ($preferredFeaturedIds as $pid) {
+            if (isset($byId[$pid])) {
+                $featuredImages[] = $byId[$pid];
+            }
+            if (count($featuredImages) >= 6) {
+                break;
+            }
+        }
+        if (count($featuredImages) < 6) {
+            foreach ($published as $img) {
+                if (!in_array($img, $featuredImages, true)) {
+                    $featuredImages[] = $img;
+                }
+                if (count($featuredImages) >= 6) {
+                    break;
+                }
+            }
+        }
 
         render_view('gallery/home', [
             'pageTitle' => 'Trang chủ giới thiệu',
@@ -101,7 +118,7 @@ final class GalleryController
             'totalCollections' => count($collections),
             'heroImages' => $heroImages,
             'featuredImages' => $featuredImages,
-        ]);
+        ], 'landing');
     }
 
     /**

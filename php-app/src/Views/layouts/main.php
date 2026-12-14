@@ -22,10 +22,21 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
   <title><?= e(($pageTitle ?? 'Kho ảnh') . ' — ' . \App\Config\AppConfig::appName()) ?></title>
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=2">
 </head>
 <body class="app-body admin-body">
+  <!-- Persistent SVG Fractal Noise Overlay (0.04 opacity) -->
+  <svg class="fs-noise-overlay" aria-hidden="true" focusable="false">
+    <filter id="app-fractal-noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#app-fractal-noise)" />
+  </svg>
   <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
 
   <div class="admin-shell" id="admin-shell">
