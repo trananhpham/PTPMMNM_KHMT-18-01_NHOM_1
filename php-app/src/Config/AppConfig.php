@@ -52,6 +52,31 @@ final class AppConfig
         return max(1, (int) self::env('PYTHON_CONNECT_TIMEOUT', '3'));
     }
 
+    public static function internalApiToken(): string
+    {
+        return trim(self::env('INTERNAL_API_TOKEN', ''));
+    }
+
+    public static function rateLimitLoginMax(): int
+    {
+        return max(3, (int) self::env('RATE_LIMIT_LOGIN_MAX', '20'));
+    }
+
+    public static function rateLimitLoginWindow(): int
+    {
+        return max(30, (int) self::env('RATE_LIMIT_LOGIN_WINDOW', '300'));
+    }
+
+    public static function rateLimitSearchMax(): int
+    {
+        return max(10, (int) self::env('RATE_LIMIT_SEARCH_MAX', '120'));
+    }
+
+    public static function rateLimitSearchWindow(): int
+    {
+        return max(10, (int) self::env('RATE_LIMIT_SEARCH_WINDOW', '60'));
+    }
+
     public static function defaultTopK(): int
     {
         return max(1, min(100, (int) self::env('SEARCH_DEFAULT_TOP_K', '12')));

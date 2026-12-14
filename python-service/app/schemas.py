@@ -120,3 +120,19 @@ class SearchResponse(BaseModel):
     total_candidates: int
     results: list[SearchResultItem]
     latency_ms: int
+
+
+class SimilarRequest(BaseModel):
+    image_id: str = Field(..., min_length=1, description="Mã ảnh gốc cần tìm các ảnh tương tự")
+    candidate_ids: list[str] | None = Field(
+        default=None,
+        description="Danh sách image_id được phép tìm (ảnh đã công bố từ PHP)",
+    )
+    top_k: int = Field(default=4, ge=1, le=50)
+
+
+class SimilarResponse(BaseModel):
+    source_image_id: str
+    total_candidates: int
+    results: list[SearchResultItem]
+    latency_ms: int

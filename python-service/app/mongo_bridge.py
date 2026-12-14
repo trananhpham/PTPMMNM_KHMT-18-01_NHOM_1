@@ -7,7 +7,8 @@ qua PDO và module này hoàn toàn không được kích hoạt.
 from __future__ import annotations
 
 from typing import Any
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
+import hmac
 from pydantic import BaseModel, Field
 from pymongo import ASCENDING, DESCENDING, MongoClient
 
@@ -27,6 +28,7 @@ class MongoFindRequest(BaseModel):
     collection: str
     filter: dict[str, Any] = Field(default_factory=dict)
     sort: list[tuple[str, int]] | None = None
+    skip: int | None = None
     limit: int | None = None
     projection: dict[str, int] | None = None
 
@@ -94,6 +96,8 @@ class MongoBridge:
         if req.sort:
             sort_spec = [(k, DESCENDING if d < 0 else ASCENDING) for k, d in req.sort]
             cursor = cursor.sort(sort_spec)
+        if req.skip is not None and req.skip > 0:
+            cursor = cursor.skip(req.skip)
         if req.limit is not None and req.limit > 0:
             cursor = cursor.limit(req.limit)
         return list(cursor)
@@ -139,8 +143,18 @@ class MongoBridge:
         return list(self.db["image_embeddings"].find({}, {"_id": 0}))
 
 
+def _verify_mongo_token(x_internal_token: str | None = Header(default=None, alias="X-Internal-Token")) -> None:
+    expected = settings.INTERNAL_API_TOKEN
+    if expected and not hmac.compare_digest(x_internal_token or "", expected):
+        raise HTTPException(status_code=403, detail="Thiếu hoặc sai X-Internal-Token cho MongoDB bridge.")
+
+
 def build_mongo_router(bridge: MongoBridge) -> APIRouter:
-    router = APIRouter(prefix="/_internal/mongo", tags=["internal-mongo-dev"])
+    router = APIRouter(
+        prefix="/_internal/mongo",
+        tags=["internal-mongo-dev"],
+        dependencies=[Depends(_verify_mongo_token)],
+    )
 
     @router.get("/ping")
     def ping():

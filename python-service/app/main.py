@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import hmac
 import json
 import logging
 import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 
 from app.config import settings
 from app.index_store import VectorIndexStore
@@ -27,6 +28,8 @@ from app.schemas import (
     SearchRequest,
     SearchResponse,
     SearchResultItem,
+    SimilarRequest,
+    SimilarResponse,
 )
 
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s %(message)s")
@@ -97,6 +100,13 @@ if settings.DB_DRIVER == "mongodb" and settings.MONGODB_URI:
         mongo_bridge = None
 
 
+def verify_internal_token(x_internal_token: str | None = Header(default=None, alias="X-Internal-Token")) -> None:
+    """Bảo vệ các endpoint ghi/đồng bộ chỉ mục khi INTERNAL_API_TOKEN được cấu hình trong .env."""
+    expected = settings.INTERNAL_API_TOKEN
+    if expected and not hmac.compare_digest(x_internal_token or "", expected):
+        raise HTTPException(status_code=403, detail="Thiếu hoặc sai mã xác thực nội bộ (X-Internal-Token).")
+
+
 @app.get("/health", response_model=HealthResponse)
 def health():
     return HealthResponse(
@@ -109,7 +119,7 @@ def health():
     )
 
 
-@app.post("/index-image", response_model=IndexImageResponse)
+@app.post("/index-image", response_model=IndexImageResponse, dependencies=[Depends(verify_internal_token)])
 def index_image(req: IndexImageRequest):
     t0 = time.perf_counter()
     try:
@@ -139,7 +149,7 @@ def index_image(req: IndexImageRequest):
     )
 
 
-@app.post("/delete-image", response_model=DeleteImageResponse)
+@app.post("/delete-image", response_model=DeleteImageResponse, dependencies=[Depends(verify_internal_token)])
 def delete_image(req: DeleteImageRequest):
     removed = store.remove(req.image_id)
     return DeleteImageResponse(
@@ -148,7 +158,7 @@ def delete_image(req: DeleteImageRequest):
     )
 
 
-@app.post("/load-vectors", response_model=LoadVectorsResponse)
+@app.post("/load-vectors", response_model=LoadVectorsResponse, dependencies=[Depends(verify_internal_token)])
 def load_vectors(req: LoadVectorsRequest):
     """Nạp nhanh vector đã lưu trong CSDL (PostgreSQL/MySQL) vào RAM mà không cần encode lại."""
     store.clear()
@@ -162,7 +172,7 @@ def load_vectors(req: LoadVectorsRequest):
     return LoadVectorsResponse(status="loaded", loaded_count=store.count)
 
 
-@app.post("/reindex-all", response_model=ReindexAllResponse)
+@app.post("/reindex-all", response_model=ReindexAllResponse, dependencies=[Depends(verify_internal_token)])
 def reindex_all(req: ReindexAllRequest):
     t0 = time.perf_counter()
     store.clear()
@@ -204,17 +214,20 @@ def search(req: SearchRequest):
     if not cleaned_query:
         raise HTTPException(status_code=400, detail="Câu mô tả không được để trống.")
 
-    q_vec = engine.encode_text(cleaned_query)
-    sub_clauses = engine.decompose_vietnamese_attributes(cleaned_query)
+    pos_query, sub_clauses, negated_clauses = engine.parse_vietnamese_query(cleaned_query)
+    q_vec = engine.encode_text(pos_query)
     sub_vecs = [engine.encode_text(c) for c in sub_clauses] if len(sub_clauses) >= 2 else None
+    neg_vecs = [engine.encode_text(c) for c in negated_clauses] if negated_clauses else None
     min_score = req.min_score if req.min_score is not None else settings.MIN_SCORE
 
     total_candidates, raw_results = store.search(
         query_vector=q_vec,
         prob_fn=engine.compute_siglip_prob,
-        query_text=cleaned_query,
+        query_text=pos_query,
         sub_clauses=sub_clauses,
         sub_query_vectors=sub_vecs,
+        negated_clauses=negated_clauses,
+        negated_vectors=neg_vecs,
         candidate_ids=req.candidate_ids,
         top_k=req.top_k,
         mode=req.mode,
@@ -229,6 +242,24 @@ def search(req: SearchRequest):
         query=cleaned_query,
         mode=req.mode,
         alpha=req.alpha,
+        total_candidates=total_candidates,
+        results=[SearchResultItem(**r) for r in raw_results],
+        latency_ms=latency_ms,
+    )
+
+
+@app.post("/similar", response_model=SimilarResponse)
+def similar_images(req: SimilarRequest):
+    t0 = time.perf_counter()
+    total_candidates, raw_results = store.find_similar(
+        source_image_id=req.image_id,
+        prob_fn=engine.compute_siglip_prob,
+        candidate_ids=req.candidate_ids,
+        top_k=req.top_k,
+    )
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return SimilarResponse(
+        source_image_id=req.image_id,
         total_candidates=total_candidates,
         results=[SearchResultItem(**r) for r in raw_results],
         latency_ms=latency_ms,

@@ -6,33 +6,52 @@ from dataclasses import dataclass
 import re
 import threading
 from typing import Callable
+import unicodedata
 
 import numpy as np
 
 _WORD_RE = re.compile(r"[^\W_]+", flags=re.UNICODE)
 
 
+def _strip_accents_vi(text: str) -> str:
+    """Chuyển chuỗi tiếng Việt có dấu sang không dấu (hỗ trợ cả chữ đ/Đ)."""
+    s = text.lower().replace("đ", "d")
+    decomposed = unicodedata.normalize("NFD", s)
+    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+
+
 def _tokenize_vi(text: str) -> set[str]:
     return set(_WORD_RE.findall(text.lower()))
 
 
+def _tokenize_vi_ascii(text: str) -> set[str]:
+    return set(_WORD_RE.findall(_strip_accents_vi(text)))
+
+
+def _single_lexical_recall(q_tokens: set[str], doc_tokens: set[str], q_ascii: set[str], doc_ascii: set[str]) -> float:
+    exact = (len(q_tokens & doc_tokens) / len(q_tokens)) if q_tokens else 0.0
+    unaccented = (len(q_ascii & doc_ascii) / len(q_ascii)) if q_ascii else 0.0
+    return max(exact, 0.94 * unaccented)
+
+
 def _clause_lexical_score(query: str, sub_clauses: list[str], meta_text: str) -> float:
-    """Tính độ phủ từ vựng đa thuộc tính (Sparse Attribute Recall + Gödel t-norm min)."""
+    """Tính độ phủ từ vựng đa thuộc tính (hỗ trợ cả có dấu và không dấu + Gödel t-norm min)."""
     if not meta_text.strip():
         return 0.0
     doc_tokens = _tokenize_vi(meta_text)
-    if not doc_tokens:
+    doc_ascii = _tokenize_vi_ascii(meta_text)
+    if not doc_tokens and not doc_ascii:
         return 0.0
 
-    q_tokens = _tokenize_vi(query)
-    full_recall = (len(q_tokens & doc_tokens) / len(q_tokens)) if q_tokens else 0.0
+    full_recall = _single_lexical_recall(_tokenize_vi(query), doc_tokens, _tokenize_vi_ascii(query), doc_ascii)
 
     if len(sub_clauses) >= 2:
         clause_recalls: list[float] = []
         for clause in sub_clauses:
             c_tokens = _tokenize_vi(clause)
-            if c_tokens:
-                clause_recalls.append(len(c_tokens & doc_tokens) / len(c_tokens))
+            c_ascii = _tokenize_vi_ascii(clause)
+            if c_tokens or c_ascii:
+                clause_recalls.append(_single_lexical_recall(c_tokens, doc_tokens, c_ascii, doc_ascii))
         if clause_recalls:
             min_recall = min(clause_recalls)
             mean_recall = sum(clause_recalls) / len(clause_recalls)
@@ -101,6 +120,8 @@ class VectorIndexStore:
         query_text: str = "",
         sub_clauses: list[str] | None = None,
         sub_query_vectors: list[np.ndarray] | None = None,
+        negated_clauses: list[str] | None = None,
+        negated_vectors: list[np.ndarray] | None = None,
         candidate_ids: list[str] | None = None,
         top_k: int = 12,
         mode: str = "hybrid",
@@ -189,25 +210,49 @@ class VectorIndexStore:
         else:
             m_mean, m_std = 0.0, 0.0
 
+        # Tính điểm phạt phủ định nếu truy vấn có mệnh đề "không có <thuộc tính>"
+        neg_clauses = [c for c in (negated_clauses or []) if c.strip()]
+        norm_negs: list[np.ndarray] = []
+        if negated_vectors:
+            for nv in negated_vectors:
+                n_arr = np.asarray(nv, dtype=np.float32)
+                n_norm = np.linalg.norm(n_arr)
+                if n_norm > 0 and n_arr.shape == q_arr.shape:
+                    norm_negs.append(n_arr / n_norm)
+
+        neg_vision_max = np.zeros((len(items),), dtype=np.float32)
+        if norm_negs:
+            neg_stack = np.stack([vision_matrix @ nv for nv in norm_negs], axis=0)
+            neg_vision_max = np.max(neg_stack, axis=0)
+        neg_v_z = _z_norm(neg_vision_max) if norm_negs else np.zeros((len(items),), dtype=np.float32)
+
         scored: list[dict] = []
         for idx, item in enumerate(items):
             v_score = float(vision_scores[idx])
             siglip_prob = float(prob_fn(float(full_vision_scores[idx])))
             m_score = raw_meta_scores[idx]
 
+            # Áp dụng phạt phủ định khi ảnh chứa thuộc tính người dùng muốn loại trừ
+            neg_lex = 0.0
+            if neg_clauses and item.metadata_text:
+                neg_lex = max(_clause_lexical_score(nc, [], item.metadata_text) for nc in neg_clauses)
+
             if mode == "vision_only":
-                total = v_score
+                total = v_score - (0.35 * max(0.0, float(neg_vision_max[idx])) if norm_negs else 0.0)
             elif mode == "meta_only":
-                total = m_score if m_score is not None else -1.0
+                total = (m_score if m_score is not None else -1.0) - 0.50 * neg_lex
             else:  # hybrid (trộn trên thang chuẩn hóa để tránh nhánh text-text lấn át nhánh ảnh-chữ)
                 if m_score is not None and m_std >= 1e-6 and len(items) >= 2:
                     m_z = (m_score - m_mean) / m_std
                     combined_z = alpha * float(v_z[idx]) + (1.0 - alpha) * m_z
+                    if norm_negs or neg_clauses:
+                        neg_penalty_z = 0.65 * max(0.0, float(neg_v_z[idx])) + 1.40 * neg_lex
+                        combined_z -= neg_penalty_z
                     total = float(1.0 / (1.0 + np.exp(-combined_z)))
                 elif m_score is not None:
-                    total = alpha * v_score + (1.0 - alpha) * m_score
+                    total = alpha * v_score + (1.0 - alpha) * m_score - 0.45 * neg_lex
                 else:
-                    total = v_score
+                    total = v_score - (0.35 * max(0.0, float(neg_vision_max[idx])) if norm_negs else 0.0)
 
             if apply_threshold:
                 # Ngưỡng lọc luôn dựa trên điểm thị giác/metadata gốc để không kéo ảnh không liên quan lên cao
@@ -218,7 +263,7 @@ class VectorIndexStore:
                     if m_score is None or m_score < min_score:
                         continue
                 else:
-                    if float(full_vision_scores[idx]) < min_score and siglip_prob < min_siglip_prob:
+                    if float(full_vision_scores[idx]) < min_score and siglip_prob < min_siglip_prob and (m_score is None or m_score < 0.45):
                         continue
 
             scored.append(
@@ -232,4 +277,52 @@ class VectorIndexStore:
             )
 
         scored.sort(key=lambda x: (x["score"], x["vision_score"]), reverse=True)
+        return len(items), scored[:top_k]
+
+    def find_similar(
+        self,
+        source_image_id: str,
+        prob_fn: Callable[[float], float],
+        candidate_ids: list[str] | None = None,
+        top_k: int = 4,
+    ) -> tuple[int, list[dict]]:
+        """Tìm các ảnh tương tự về mặt thị giác (Image-to-Image cosine similarity trên vector SigLIP)."""
+        with self._lock:
+            src = self._records.get(source_image_id)
+            if src is None:
+                return 0, []
+            if candidate_ids is not None:
+                allowed = set(candidate_ids)
+                items = [
+                    rec
+                    for img_id, rec in self._records.items()
+                    if img_id in allowed and img_id != source_image_id
+                ]
+            else:
+                items = [
+                    rec
+                    for img_id, rec in self._records.items()
+                    if img_id != source_image_id
+                ]
+
+        if not items:
+            return 0, []
+
+        vision_matrix = np.stack([item.vision_vector for item in items], axis=0)
+        sims = vision_matrix @ src.vision_vector
+
+        scored: list[dict] = []
+        for idx, item in enumerate(items):
+            sim = float(sims[idx])
+            scored.append(
+                {
+                    "image_id": item.image_id,
+                    "score": round(sim, 6),
+                    "vision_score": round(sim, 6),
+                    "meta_score": None,
+                    "siglip_prob": round(float(prob_fn(sim)), 6),
+                }
+            )
+
+        scored.sort(key=lambda x: x["score"], reverse=True)
         return len(items), scored[:top_k]
