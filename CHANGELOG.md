@@ -2,7 +2,7 @@
 
 Mọi thay đổi đáng chú ý của dự án **Kho ảnh tra cứu bằng mô tả tiếng Việt (Đề tài 21 — FIT4111)** được ghi nhận theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/).
 
-## [1.1.0] — 2026-12-14
+## [1.2.0] — 2026-12-14
 ### Added
 - **CI/CD & Docker:** Bổ sung `.github/workflows/ci.yml` (PHP lint, SQLite PDO tests, MySQL 8.0 service tests, OSS readiness audit, Python unit tests) và `docker-compose.yml` dựng trọn bộ MySQL 8.0 + Python SigLIP + PHP 8.3.
 - **Hỗ trợ CSDL linh hoạt:** Bổ sung driver `sqlite` tự khởi tạo schema trong `PdoConnection.php`; bổ sung bài test `tests/test_mysql_repositories.php` kiểm chứng trực tiếp MySQL 8.0.

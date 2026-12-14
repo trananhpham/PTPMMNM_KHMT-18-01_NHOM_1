@@ -4,6 +4,7 @@
 
 | Phiên bản | Trạng thái hỗ trợ |
 | :--- | :--- |
+| `1.2.x` | Đang hỗ trợ vá bảo mật |
 | `1.1.x` | Đang hỗ trợ vá bảo mật |
 | `1.0.x` | Đang hỗ trợ vá bảo mật |
 
