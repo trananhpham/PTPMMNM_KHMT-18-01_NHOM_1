@@ -423,4 +423,261 @@ final class AdminController
 
         redirect($returnTo);
     }
+
+    /**
+     * Giao diện nhập ảnh hàng loạt bằng tệp ZIP (chứa metadata.csv và tệp ảnh).
+     */
+    public function showBulkImportForm(): void
+    {
+        $this->requireAdmin();
+        $collections = $this->repos->collections->all(false);
+        render_view('admin/bulk_import', [
+            'pageTitle' => 'Nhập ảnh hàng loạt (ZIP + CSV)',
+            'collections' => $collections,
+            'report' => null,
+        ]);
+    }
+
+    /**
+     * Xử lý nhập hàng loạt: giải nén an toàn (chống Zip-Slip), kiểm tra MIME/SHA-256/TASL,
+     * ghi vào DB qua RepositoryInterface và lập chỉ mục SigLIP tự động.
+     */
+    public function handleBulkImport(): void
+    {
+        $this->requireAdmin();
+        $this->requireCsrf('/admin/images/bulk-import');
+
+        $collections = $this->repos->collections->all(false);
+        $fallbackCollectionId = trim((string) ($_POST['default_collection_id'] ?? ''));
+
+        if (!class_exists(\ZipArchive::class)) {
+            flash('error', 'Máy chủ PHP chưa bật extension zip (ZipArchive).');
+            redirect('/admin/images/bulk-import');
+        }
+
+        $zipFile = $_FILES['bundle_zip'] ?? null;
+        if (!is_array($zipFile) || (int) ($zipFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            flash('error', 'Vui lòng chọn tệp nén .zip hợp lệ (chứa metadata.csv và các tệp ảnh).');
+            redirect('/admin/images/bulk-import');
+        }
+
+        $tmpZip = (string) ($zipFile['tmp_name'] ?? '');
+        $zip = new \ZipArchive();
+        if ($tmpZip === '' || $zip->open($tmpZip) !== true) {
+            flash('error', 'Không thể mở tệp .zip tải lên.');
+            redirect('/admin/images/bulk-import');
+        }
+
+        $extractDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'iv_bulk_' . uuid4();
+        mkdir($extractDir, 0775, true);
+
+        $report = [
+            'imported' => 0,
+            'indexed' => 0,
+            'skipped' => 0,
+            'failed' => 0,
+            'messages' => [],
+        ];
+
+        try {
+            $csvPath = null;
+            $imageFilesByBase = [];
+
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $entryName = (string) $zip->getNameIndex($i);
+                if (
+                    str_ends_with($entryName, '/')
+                    || str_contains($entryName, '__MACOSX')
+                    || str_contains($entryName, '..')
+                ) {
+                    continue;
+                }
+                $base = basename($entryName);
+                if ($base === '' || str_starts_with($base, '.')) {
+                    continue;
+                }
+                $stream = $zip->getStream($entryName);
+                if ($stream === false) {
+                    continue;
+                }
+                $dest = $extractDir . DIRECTORY_SEPARATOR . $base;
+                $out = fopen($dest, 'wb');
+                if ($out !== false) {
+                    stream_copy_to_stream($stream, $out);
+                    fclose($out);
+                    if (strtolower($base) === 'metadata.csv') {
+                        $csvPath = $dest;
+                    } else {
+                        $imageFilesByBase[$base] = $dest;
+                    }
+                }
+                fclose($stream);
+            }
+            $zip->close();
+
+            if ($csvPath === null || !is_file($csvPath)) {
+                flash('error', 'Không tìm thấy tệp metadata.csv bên trong tệp .zip.');
+                redirect('/admin/images/bulk-import');
+            }
+
+            $fh = fopen($csvPath, 'r');
+            if ($fh === false) {
+                flash('error', 'Không thể đọc tệp metadata.csv.');
+                redirect('/admin/images/bulk-import');
+            }
+
+            $headers = fgetcsv($fh);
+            if (!is_array($headers)) {
+                fclose($fh);
+                flash('error', 'Tệp metadata.csv rỗng hoặc sai định dạng.');
+                redirect('/admin/images/bulk-import');
+            }
+            // Bỏ UTF-8 BOM ở cột đầu tiên nếu có
+            $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $headers[0]) ?? (string) $headers[0];
+            $headers = array_map('trim', $headers);
+
+            $colBySlug = [];
+            foreach ($collections as $c) {
+                $colBySlug[(string) ($c['slug'] ?? '')] = (string) $c['id'];
+            }
+
+            $rowNum = 1;
+            while (($row = fgetcsv($fh)) !== false) {
+                $rowNum++;
+                if (count($row) < count($headers)) {
+                    continue;
+                }
+                $rec = array_combine($headers, $row);
+                if (!is_array($rec)) {
+                    continue;
+                }
+
+                $filename = basename(trim((string) ($rec['filename'] ?? '')));
+                $title = trim((string) ($rec['title'] ?? ''));
+                $author = trim((string) ($rec['author_name'] ?? ''));
+                $source = trim((string) ($rec['source_url'] ?? ''));
+                $license = trim((string) ($rec['license_code'] ?? ''));
+
+                if ($filename === '' || $title === '' || $author === '' || $source === '' || $license === '') {
+                    $report['failed']++;
+                    $report['messages'][] = "Dòng {$rowNum}: Thiếu trường bắt buộc (filename, title, author_name, source_url, license_code).";
+                    continue;
+                }
+
+                if (!isset($imageFilesByBase[$filename])) {
+                    $report['failed']++;
+                    $report['messages'][] = "Dòng {$rowNum}: Không tìm thấy tệp ảnh '{$filename}' trong ZIP.";
+                    continue;
+                }
+
+                // Xác định bộ sưu tập (ưu tiên collection_slug trong CSV, tạo mới nếu chưa có, hoặc dùng bộ sưu tập mặc định)
+                $colSlug = trim((string) ($rec['collection_slug'] ?? ''));
+                $colName = trim((string) ($rec['collection_name'] ?? $colSlug));
+                $collectionId = $fallbackCollectionId;
+                if ($colSlug !== '') {
+                    if (isset($colBySlug[$colSlug])) {
+                        $collectionId = $colBySlug[$colSlug];
+                    } else {
+                        $existingCol = $this->repos->collections->findBySlug($colSlug);
+                        if ($existingCol !== null) {
+                            $collectionId = (string) $existingCol['id'];
+                            $colBySlug[$colSlug] = $collectionId;
+                        } else {
+                            $newColId = 'col-' . slugify($colSlug);
+                            if ($this->repos->collections->findById($newColId) !== null) {
+                                $newColId = uuid4();
+                            }
+                            $this->repos->collections->create([
+                                'id' => $newColId,
+                                'name' => $colName !== '' ? $colName : $colSlug,
+                                'slug' => $colSlug,
+                                'description' => "Tạo tự động khi nhập hàng loạt: {$colName}",
+                                'is_public' => true,
+                                'created_at' => now_iso(),
+                            ]);
+                            $collectionId = $newColId;
+                            $colBySlug[$colSlug] = $collectionId;
+                        }
+                    }
+                }
+
+                if ($collectionId === '') {
+                    $report['failed']++;
+                    $report['messages'][] = "Dòng {$rowNum}: Không xác định được bộ sưu tập.";
+                    continue;
+                }
+
+                try {
+                    $fileInfo = $this->storage->inspectLocalFile($imageFilesByBase[$filename]);
+                } catch (Throwable $ex) {
+                    $report['failed']++;
+                    $report['messages'][] = "Dòng {$rowNum} ({$filename}): {$ex->getMessage()}";
+                    continue;
+                }
+
+                if ($this->repos->images->findBySha256($fileInfo['sha256']) !== null) {
+                    $report['skipped']++;
+                    $report['messages'][] = "Dòng {$rowNum} ({$filename}): Bỏ qua do trùng SHA-256 với ảnh đã có.";
+                    continue;
+                }
+
+                $imageId = trim((string) ($rec['image_id'] ?? ''));
+                if ($imageId === '' || $this->repos->images->findById($imageId) !== null) {
+                    $imageId = uuid4();
+                }
+
+                $stored = $this->storage->persist($fileInfo, $imageId, false);
+                $status = in_array(trim((string) ($rec['status'] ?? 'published')), ['published', 'hidden'], true)
+                    ? trim((string) ($rec['status'] ?? 'published'))
+                    : 'published';
+
+                $imgRecord = [
+                    'id' => $imageId,
+                    'collection_id' => $collectionId,
+                    'title' => $title,
+                    'description_tags' => trim((string) ($rec['description_tags'] ?? '')),
+                    'file_path' => $stored['file_path'],
+                    'thumb_path' => $stored['thumb_path'],
+                    'mime_type' => $fileInfo['mime'],
+                    'file_size_bytes' => $fileInfo['size'],
+                    'file_sha256' => $fileInfo['sha256'],
+                    'author_name' => $author,
+                    'source_url' => $source,
+                    'license_code' => $license,
+                    'license_url' => trim((string) ($rec['license_url'] ?? '')),
+                    'attribution_note' => trim((string) ($rec['attribution_note'] ?? '')),
+                    'status' => $status,
+                    'index_status' => 'pending',
+                    'index_error' => '',
+                    'created_at' => now_iso(),
+                    'updated_at' => now_iso(),
+                ];
+
+                $this->repos->images->create($imgRecord);
+                $report['imported']++;
+
+                if ($status === 'published') {
+                    $idxRes = $this->sync->indexSingleImage($imgRecord);
+                    if ($idxRes['ok']) {
+                        $report['indexed']++;
+                    }
+                }
+            }
+            fclose($fh);
+        } finally {
+            // Dọn thư mục giải nén tạm
+            foreach (glob($extractDir . DIRECTORY_SEPARATOR . '*') ?: [] as $f) {
+                if (is_file($f)) {
+                    @unlink($f);
+                }
+            }
+            @rmdir($extractDir);
+        }
+
+        render_view('admin/bulk_import', [
+            'pageTitle' => 'Kết quả nhập ảnh hàng loạt',
+            'collections' => $this->repos->collections->all(false),
+            'report' => $report,
+        ]);
+    }
 }

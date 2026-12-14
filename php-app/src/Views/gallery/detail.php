@@ -84,9 +84,77 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
       </tr>
     </table>
 
+    <?php
+      $taslPlain = sprintf(
+          '"%s" — Tác giả: %s · Nguồn: %s · Giấy phép: %s (%s).',
+          (string) $image['title'],
+          (string) $image['author_name'],
+          $sourceUrl,
+          (string) $license['code'],
+          (string) $license['url']
+      );
+      $taslHtml = sprintf(
+          '<a href="%s">%s</a> — Tác giả: %s · Giấy phép: <a href="%s">%s</a>',
+          htmlspecialchars($sourceUrl, ENT_QUOTES, 'UTF-8'),
+          htmlspecialchars((string) $image['title'], ENT_QUOTES, 'UTF-8'),
+          htmlspecialchars((string) $image['author_name'], ENT_QUOTES, 'UTF-8'),
+          htmlspecialchars((string) $license['url'], ENT_QUOTES, 'UTF-8'),
+          htmlspecialchars((string) $license['code'], ENT_QUOTES, 'UTF-8')
+      );
+      $taslMarkdown = sprintf(
+          '[%s](%s) — Tác giả: **%s** · Giấy phép: [%s](%s)',
+          (string) $image['title'],
+          $sourceUrl,
+          (string) $image['author_name'],
+          (string) $license['code'],
+          (string) $license['url']
+      );
+    ?>
     <div style="margin-top:1rem;background:#f8fafc;border:1px solid var(--iv-border);border-radius:8px;padding:0.75rem;font-size:0.86rem;">
       <strong>Mẫu ghi công gợi ý (chuẩn Wikimedia TASL):</strong><br>
-      "<?= e((string) $image['title']) ?>" — Tác giả: <?= e((string) $image['author_name']) ?> · Nguồn: <?= e($sourceUrl) ?> · Giấy phép: <?= e((string) $license['code']) ?> (<?= e((string) $license['url']) ?>).
+      <div style="margin:0.35rem 0 0.65rem;word-break:break-word;"><?= e($taslPlain) ?></div>
+      <div class="inline-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-text="<?= e($taslPlain) ?>">Sao chép Plain Text</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-text="<?= e($taslHtml) ?>">Sao chép HTML</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-text="<?= e($taslMarkdown) ?>">Sao chép Markdown</button>
+      </div>
     </div>
   </div>
 </div>
+
+<?php if (!empty($similarImages)): ?>
+<section class="panel" style="margin-top:1.25rem;" aria-labelledby="similar-heading">
+  <h2 id="similar-heading" style="margin-top:0;font-size:1.1rem;">Ảnh tương tự về mặt thị giác (SigLIP Image-to-Image)</h2>
+  <div class="image-grid">
+    <?php foreach ($similarImages as $sim): ?>
+      <?php
+        $sLic = license_info((string) ($sim['license_code'] ?? ''), (string) ($sim['license_url'] ?? ''));
+        $sDetailUrl = '/image/' . urlencode((string) $sim['id']);
+        $sOrigUrl = absolute_url((string) $sim['file_path']);
+        $sThumbUrl = absolute_url((string) $sim['thumb_path']);
+      ?>
+      <article class="image-card">
+        <a class="card-thumb-link" href="<?= e($sDetailUrl) ?>">
+          <img src="<?= e($sThumbUrl) ?>" alt="<?= e((string) $sim['title']) ?>" loading="lazy">
+        </a>
+        <div class="card-body">
+          <h3 class="card-title"><a href="<?= e($sDetailUrl) ?>"><?= e((string) $sim['title']) ?></a></h3>
+          <div class="inline-actions">
+            <span class="badge badge-license"><?= e($sLic['code']) ?></span>
+            <?php if (!empty($sim['_score'])): ?>
+              <span class="badge badge-score">Tương đồng: <?= number_format((float) $sim['_score']['score'], 3) ?></span>
+            <?php endif; ?>
+          </div>
+          <div class="card-attribution">
+            <div><strong>Tác giả:</strong> <?= e((string) $sim['author_name']) ?></div>
+          </div>
+          <div class="card-actions">
+            <a class="btn btn-primary btn-sm" href="<?= e($sOrigUrl) ?>" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
+            <a class="btn btn-secondary btn-sm" href="<?= e($sDetailUrl) ?>">Chi tiết</a>
+          </div>
+        </div>
+      </article>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>

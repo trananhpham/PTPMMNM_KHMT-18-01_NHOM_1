@@ -8,14 +8,19 @@ use App\Config\AppConfig;
 use App\Repositories\RepositoryFactory;
 use App\Services\IndexSyncService;
 use App\Services\PythonClientService;
+use App\Services\RateLimiterService;
 
 final class GalleryController
 {
+    private RateLimiterService $limiter;
+
     public function __construct(
         private RepositoryFactory $repos,
         private PythonClientService $python,
-        private IndexSyncService $sync
+        private IndexSyncService $sync,
+        ?RateLimiterService $limiter = null
     ) {
+        $this->limiter = $limiter ?? new RateLimiterService();
     }
 
     /**
@@ -27,6 +32,12 @@ final class GalleryController
         $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
         $licenseCode = trim((string) ($_GET['license'] ?? ''));
         $limit = isset($_GET['limit']) ? max(1, min(60, (int) $_GET['limit'])) : AppConfig::defaultTopK();
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
+        $sort = (string) ($_GET['sort'] ?? 'newest');
+        if (!in_array($sort, ['newest', 'title_asc', 'license'], true)) {
+            $sort = 'newest';
+        }
+        $pagination = null;
 
         $collections = $this->repos->collections->all(true);
         $colById = [];
@@ -92,11 +103,17 @@ final class GalleryController
             if ($licenseCode !== '') {
                 $filters['license_code'] = $licenseCode;
             }
-            $allPublished = $this->repos->images->list($filters, true);
-            $totalPublishedCount = count($allPublished);
             $browseLimit = isset($_GET['limit']) ? $limit : max(24, $limit);
-            $items = array_slice($allPublished, 0, $browseLimit);
+            $paged = $this->repos->images->listPaginated($filters, $page, $browseLimit, $sort, true);
+            $items = $paged['items'];
+            $totalPublishedCount = $paged['total'];
             $limit = $browseLimit;
+            $pagination = [
+                'page' => $paged['page'],
+                'per_page' => $paged['per_page'],
+                'total' => $paged['total'],
+                'total_pages' => $paged['total_pages'],
+            ];
         }
 
         render_view('gallery/index', [
@@ -108,6 +125,8 @@ final class GalleryController
             'licenseCode' => $licenseCode,
             'licenses' => license_catalog(),
             'limit' => $limit,
+            'sort' => $sort,
+            'pagination' => $pagination,
             'items' => $items,
             'totalPublishedCount' => $totalPublishedCount,
             'searchError' => $searchError,
@@ -130,11 +149,39 @@ final class GalleryController
         $collection = $this->repos->collections->findById((string) ($image['collection_id'] ?? ''));
         $lic = license_info((string) ($image['license_code'] ?? ''), (string) ($image['license_url'] ?? ''));
 
+        // Tìm tối đa 4 ảnh tương tự về mặt thị giác (SigLIP Image-to-Image)
+        $similarImages = [];
+        if (($image['status'] ?? '') === 'published') {
+            $this->sync->ensurePythonVectorsLoaded();
+            $candidateIds = $this->repos->images->listPublishedIds();
+            $simRes = $this->python->similar((string) $image['id'], $candidateIds, 4);
+            if ($simRes['ok'] && is_array($simRes['data'])) {
+                $simIds = [];
+                $simScoreMap = [];
+                foreach (($simRes['data']['results'] ?? []) as $row) {
+                    $sid = (string) ($row['image_id'] ?? '');
+                    if ($sid !== '' && $sid !== (string) $image['id']) {
+                        $simIds[] = $sid;
+                        $simScoreMap[$sid] = $row;
+                    }
+                }
+                $foundSim = $this->repos->images->findByIds($simIds, true);
+                foreach ($simIds as $sid) {
+                    if (isset($foundSim[$sid])) {
+                        $simImg = $foundSim[$sid];
+                        $simImg['_score'] = $simScoreMap[$sid];
+                        $similarImages[] = $simImg;
+                    }
+                }
+            }
+        }
+
         render_view('gallery/detail', [
             'pageTitle' => (string) $image['title'],
             'image' => $image,
             'collection' => $collection,
             'license' => $lic,
+            'similarImages' => $similarImages,
         ]);
     }
 
@@ -145,6 +192,22 @@ final class GalleryController
     {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
             json_response(['status' => 'ok'], 200, true);
+        }
+
+        $rl = $this->limiter->hit(
+            'api_search',
+            RateLimiterService::clientIp(),
+            AppConfig::rateLimitSearchMax(),
+            AppConfig::rateLimitSearchWindow()
+        );
+        header('X-RateLimit-Remaining: ' . $rl['remaining']);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            json_response([
+                'status' => 'error',
+                'error' => "Bạn gửi quá nhiều yêu cầu tìm kiếm. Vui lòng thử lại sau {$rl['retry_after']} giây.",
+                'results' => [],
+            ], 429, true);
         }
 
         $query = trim((string) ($_GET['q'] ?? ''));
@@ -273,5 +336,85 @@ final class GalleryController
         }
         $cols = $this->repos->collections->all(true);
         json_response(['status' => 'ok', 'collections' => $cols], 200, true);
+    }
+
+    /**
+     * Public JSON API tìm ảnh tương tự theo thị giác (CORS enabled).
+     */
+    public function apiPublicSimilar(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+            json_response(['status' => 'ok'], 200, true);
+        }
+
+        $imageId = trim((string) ($_GET['id'] ?? ''));
+        $limit = isset($_GET['limit']) ? max(1, min(20, (int) $_GET['limit'])) : 4;
+        if ($imageId === '') {
+            json_response(['status' => 'error', 'error' => 'Thiếu tham số id ảnh nguồn.', 'results' => []], 400, true);
+        }
+
+        $source = $this->repos->images->findById($imageId);
+        if ($source === null || ($source['status'] ?? '') !== 'published') {
+            json_response(['status' => 'error', 'error' => 'Không tìm thấy ảnh công bố tương ứng.', 'results' => []], 404, true);
+        }
+
+        $this->sync->ensurePythonVectorsLoaded();
+        $candidateIds = $this->repos->images->listPublishedIds();
+        $res = $this->python->similar($imageId, $candidateIds, $limit);
+        if (!$res['ok'] || !is_array($res['data'])) {
+            json_response([
+                'status' => 'error',
+                'error' => (string) ($res['error'] ?? 'Dịch vụ AI Python hiện không phản hồi.'),
+                'results' => [],
+            ], 503, true);
+        }
+
+        $collections = $this->repos->collections->all(true);
+        $colById = [];
+        foreach ($collections as $c) {
+            $colById[(string) $c['id']] = $c;
+        }
+
+        $simIds = [];
+        $scoreMap = [];
+        foreach (($res['data']['results'] ?? []) as $r) {
+            $sid = (string) ($r['image_id'] ?? '');
+            if ($sid !== '' && $sid !== $imageId) {
+                $simIds[] = $sid;
+                $scoreMap[$sid] = $r;
+            }
+        }
+
+        $foundMap = $this->repos->images->findByIds($simIds, true);
+        $out = [];
+        foreach ($simIds as $sid) {
+            if (!isset($foundMap[$sid])) {
+                continue;
+            }
+            $img = $foundMap[$sid];
+            $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
+            $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
+            $out[] = [
+                'id' => (string) $img['id'],
+                'title' => (string) $img['title'],
+                'collection_name' => $col !== null ? (string) $col['name'] : '',
+                'thumb_url' => absolute_url((string) $img['thumb_path']),
+                'original_url' => absolute_url((string) $img['file_path']),
+                'detail_url' => absolute_url('/image/' . urlencode((string) $img['id'])),
+                'author_name' => (string) $img['author_name'],
+                'source_url' => (string) $img['source_url'],
+                'license_code' => (string) $img['license_code'],
+                'license_url' => $lic['url'],
+                'score' => (float) ($scoreMap[$sid]['score'] ?? 0.0),
+            ];
+        }
+
+        json_response([
+            'status' => 'ok',
+            'source_image_id' => $imageId,
+            'latency_ms' => (int) ($res['data']['latency_ms'] ?? 0),
+            'count' => count($out),
+            'results' => $out,
+        ], 200, true);
     }
 }

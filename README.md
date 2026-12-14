@@ -58,10 +58,18 @@ python -m venv python-service\.venv
 powershell -ExecutionPolicy Bypass -File scripts\run_windows.ps1
 ```
 
-### C. Địa chỉ truy cập & Kiểm thử tự động
-- **Web chính:** `http://127.0.0.1:8080`
+### C. Chạy nhanh 1 chạm bằng Docker Compose (MySQL 8.0 + Python AI + PHP 8.3)
+```bash
+docker compose up --build
+```
+*(Tự khởi tạo CSDL MySQL 8.0 từ [database/schema_mysql.sql](database/schema_mysql.sql), nạp 45 ảnh mẫu và chạy trọn bộ không phụ thuộc hệ điều hành. Nếu cần chạy cục bộ không cài DB server, đặt `DB_DRIVER=sqlite` trong `.env`.)*
+
+### D. Địa chỉ truy cập & Kiểm thử tự động
+- **Web chính (có phân trang, sắp xếp, tìm không dấu & phủ định):** `http://127.0.0.1:8080`
 - **Đăng nhập quản trị demo:** `http://127.0.0.1:8080/login` (tài khoản mặc định trong `.env`: `admin` / `admin123`)
-- **Trang nhúng (iframe):** `http://127.0.0.1:8080/embed`
+- **Nhập hàng loạt (ZIP + CSV):** `http://127.0.0.1:8080/admin/images/bulk-import`
+- **Trang nhúng (iframe, kèm nút sao chép ghi công):** `http://127.0.0.1:8080/embed`
+- **API công khai (CORS):** `/api/public/search`, `/api/public/similar?id=img-01`, `/api/public/collections`
 - **Tài liệu API Python (Swagger):** `http://127.0.0.1:8001/docs`
 - **Chạy kiểm thử tự động PHP–Python & Benchmark:**
 ```bash

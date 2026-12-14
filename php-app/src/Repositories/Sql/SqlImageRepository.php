@@ -48,6 +48,72 @@ final class SqlImageRepository implements ImageRepositoryInterface
         return $stmt->fetchAll();
     }
 
+    public function listPaginated(
+        array $filters = [],
+        int $page = 1,
+        int $perPage = 24,
+        string $sort = 'newest',
+        bool $excludeDeleted = true
+    ): array {
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+        $where = [];
+        $params = [];
+
+        if (!empty($filters['collection_id'])) {
+            $where[] = 'collection_id = :collection_id';
+            $params['collection_id'] = (string) $filters['collection_id'];
+        }
+        if (!empty($filters['status'])) {
+            $where[] = 'status = :status';
+            $params['status'] = (string) $filters['status'];
+        } elseif ($excludeDeleted) {
+            $where[] = "status <> 'deleted'";
+        }
+        if (!empty($filters['license_code'])) {
+            $where[] = 'license_code = :license_code';
+            $params['license_code'] = (string) $filters['license_code'];
+        }
+        if (!empty($filters['index_status'])) {
+            $where[] = 'index_status = :index_status';
+            $params['index_status'] = (string) $filters['index_status'];
+        }
+
+        $whereSql = !empty($where) ? (' WHERE ' . implode(' AND ', $where)) : '';
+
+        $countStmt = $this->pdo->prepare('SELECT COUNT(*) FROM images' . $whereSql);
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $offset = ($page - 1) * $perPage;
+
+        $orderSql = match ($sort) {
+            'title_asc' => ' ORDER BY title ASC, id ASC',
+            'license' => ' ORDER BY license_code ASC, title ASC',
+            default => ' ORDER BY created_at DESC, id ASC',
+        };
+
+        $sql = 'SELECT * FROM images' . $whereSql . $orderSql . ' LIMIT :limit OFFSET :offset';
+        $stmt = $this->pdo->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue(":{$k}", $v);
+        }
+        $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'items' => $stmt->fetchAll(),
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
     public function findById(string $id): ?array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM images WHERE id = :id LIMIT 1');

@@ -66,9 +66,20 @@
               </div>
               <div><strong>Nguồn:</strong> <?= e((string) $img['source_url']) ?></div>
             </div>
+            <?php
+              $embedCite = sprintf(
+                  '"%s" — Tác giả: %s · Nguồn: %s · Giấy phép: %s (%s).',
+                  (string) $img['title'],
+                  (string) $img['author_name'],
+                  (string) $img['source_url'],
+                  $lic['code'],
+                  $lic['url']
+              );
+            ?>
             <div class="card-actions">
               <a class="btn btn-primary btn-sm" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
               <a class="btn btn-secondary btn-sm" href="<?= e($detailUrl) ?>" target="_blank" rel="noopener noreferrer">Xem ghi công</a>
+              <button type="button" class="btn btn-secondary btn-sm" data-copy-text="<?= e($embedCite) ?>">Sao chép ghi công</button>
             </div>
           </div>
         </article>

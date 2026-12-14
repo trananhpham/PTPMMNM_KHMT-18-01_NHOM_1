@@ -100,6 +100,8 @@ $imgRepo->create([
 assert_true($imgRepo->findBySha256($sha) !== null, 'SqlImageRepository findBySha256 (chống trùng)');
 assert_true($imgRepo->listPublishedIds('c-1') === ['i-1'], 'SqlImageRepository listPublishedIds');
 assert_true(count($imgRepo->findByIds(['i-1'], true)) === 1, 'SqlImageRepository findByIds(onlyPublished=true)');
+$paged = $imgRepo->listPaginated(['collection_id' => 'c-1', 'status' => 'published'], 1, 10, 'title_asc');
+assert_true($paged['total'] === 1 && count($paged['items']) === 1 && $paged['items'][0]['id'] === 'i-1', 'SqlImageRepository listPaginated');
 
 $imgRepo->update('i-1', ['status' => 'hidden', 'title' => 'Đã ẩn']);
 assert_true($imgRepo->listPublishedIds('c-1') === [], 'SqlImageRepository ẩn ảnh loại khỏi listPublishedIds');
