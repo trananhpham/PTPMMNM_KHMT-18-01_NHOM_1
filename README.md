@@ -177,3 +177,15 @@ Bảng đối chiếu chạy qua `python python-service/scripts/benchmark.py` (2
 Mở tệp độc lập [examples/embed-demo.html](examples/embed-demo.html) trực tiếp trên trình duyệt (hoặc phục vụ qua một cổng HTTP độc lập khác, ví dụ `python3 -m http.server 9000 --directory examples` rồi mở `http://127.0.0.1:9000/embed-demo.html`):
 1. Nhập câu mô tả mẫu (ví dụ: `phòng máy có bảng trắng`) và bấm **Tra cứu qua API** (hoặc thao tác trực tiếp trong khung `<iframe>` nhúng bên dưới).
 2. Kiểm tra mỗi thẻ ảnh trên trang nhúng đều hiển thị đầy đủ **Tác giả**, **Giấy phép**, **Nguồn** và nút **Mở ảnh gốc** mở đúng tệp ảnh gốc.
+
+---
+
+## 6. AI Agent Skills & Kiểm toán Mã nguồn mở
+
+Dự án tích hợp sẵn 2 Workspace Skill theo chuẩn **Agent Skills** trong `.agents/skills/`:
+- **[vietnamese-image-vault](.agents/skills/vietnamese-image-vault/SKILL.md):** Hướng dẫn vận hành, ràng buộc SigLIP/PHP và kiểm thử riêng cho Đề tài 21.
+- **[oss-dev-agent](.agents/skills/oss-dev-agent/SKILL.md):** Quy trình 6 bước phát triển phần mềm mã nguồn mở, bảng kiểm tra giấy phép & ghi công TASL ([references/license-and-attribution.md](.agents/skills/oss-dev-agent/references/license-and-attribution.md)), chuẩn Git/SemVer ([references/git-oss-workflow.md](.agents/skills/oss-dev-agent/references/git-oss-workflow.md)), biểu mẫu Issue/PR (đồng bộ với `.github/`) và script kiểm toán tự động:
+
+```bash
+python .agents/skills/oss-dev-agent/scripts/check_oss_readiness.py .
+```
