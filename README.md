@@ -197,3 +197,17 @@ Dự án tích hợp sẵn 2 Workspace Skill theo chuẩn **Agent Skills** trong
 ```bash
 python .agents/skills/oss-dev-agent/scripts/check_oss_readiness.py .
 ```
+
+---
+
+## 7. Phân công Nhóm 1 & Sơ đồ Kiến trúc đánh màu
+
+| Thành viên | Màu đánh dấu | Quy tắc nhánh | Phần phụ trách chính |
+| :--- | :--- | :--- | :--- |
+| **Phạm Vũ Trần Anh** *(Nhóm trưởng)* | **Xanh dương** (`#1D4ED8`) | `trananhpv/*` | Kiến trúc lõi, Xác thực & Bảo mật (`X-Internal-Token`, Rate Limit), Dịch vụ AI Python SigLIP, CI/CD & Docker |
+| **Nguyễn Đức Dũng** | **Xanh lá** (`#15803D`) | `dungnd/*` | CSDL 6 bảng (MySQL 8 / PgSQL / SQLite / MongoDB), tầng Repository Đa Driver, Quản trị kho ảnh & Bulk Import ZIP+CSV |
+| **Đào Văn Huy Bình** | **Cam** (`#C2410C`) | `binhdvh/*` | Giao diện Frontend/UX (`--iv-*`, Copy TASL 1 chạm), Tra cứu & Trang nhúng `/embed`, Màn hình Eval, 45 ảnh Wikimedia & Benchmark |
+
+Xem chi tiết ánh xạ tệp nguồn và từng sơ đồ đánh màu cá nhân tại **[docs/TEAM_CONTRIBUTIONS.md](docs/TEAM_CONTRIBUTIONS.md)**:
+
+![Sơ đồ kiến trúc tổng thể Nhóm 1 (3 màu)](docs/architecture/00_so_do_kien_truc_tong_the_Nhom_1.png)

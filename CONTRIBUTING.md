@@ -7,10 +7,10 @@ Cảm ơn bạn đã tham gia phát triển dự án **Kho ảnh tra cứu bằn
 Mọi thay đổi (tính năng mới, sửa lỗi, cập nhật tài liệu) đều tuân theo quy trình sau:
 
 1. **Tạo Issue:** Mô tả rõ vấn đề hoặc tính năng cần làm, cách tái hiện lỗi (nếu là bug) và tiêu chí hoàn thành.
-2. **Tạo nhánh từ `main`:**
-   - Tính năng mới: `git checkout -b feat/<mo-ta-ngan>`
-   - Sửa lỗi: `git checkout -b fix/<mo-ta-ngan>`
-   - Tài liệu / cấu hình: `git checkout -b docs/<mo-ta-ngan>`
+2. **Tạo nhánh từ `main` theo tiền tố định danh cá nhân (xem chi tiết phân công tại [docs/TEAM_CONTRIBUTIONS.md](docs/TEAM_CONTRIBUTIONS.md)):**
+   - **Phạm Vũ Trần Anh** *(Xanh dương — Core, AI SigLIP, Bảo mật, CI/CD)*: `trananhpv/*`, `trananhpv/feat/*`, `trananhpv/fix/*`, `trananhpv/docs/*`, `trananhpv/ci/*`
+   - **Nguyễn Đức Dũng** *(Xanh lá — CSDL MySQL/PgSQL/Mongo, Quản trị, Bulk Import)*: `dungnd/*`, `dungnd/feat/*`, `dungnd/fix/*`, `dungnd/db/*`, `dungnd/test/*`
+   - **Đào Văn Huy Bình** *(Cam — Frontend/UX, Embed, Eval, Dữ liệu Wikimedia & Benchmark)*: `binhdvh/*`, `binhdvh/feat/*`, `binhdvh/fix/*`, `binhdvh/ui/*`, `binhdvh/data/*`
 3. **Phát triển & Kiểm thử cục bộ:**
    - Không commit file `.env` hoặc mật khẩu thật.
    - Chạy kiểm thử tự động trước khi đẩy code: `bash scripts/test.sh` (Linux) hoặc chạy `pytest tests/`.
