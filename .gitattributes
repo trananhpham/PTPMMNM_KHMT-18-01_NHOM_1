@@ -1,0 +1,7 @@
+# Đảm bảo toàn bộ script Shell luôn giữ chuẩn xuống dòng LF trên mọi hệ điều hành khi bàn giao Linux
+*.sh text eol=lf
+*.sql text eol=lf
+*.php text eol=lf
+*.py text eol=lf
+*.csv text eol=lf
+*.md text eol=lf

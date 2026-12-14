@@ -141,3 +141,13 @@ def test_limit_parameter_and_nonexistent_collection():
     assert empty.status_code == 200
     assert empty.json()["count"] == 0
     assert empty.json()["results"] == []
+
+
+def test_ui_css_prevents_url_overflow_and_mobile_header():
+    """Kiểm thử hồi quy cho Issue #1: chống tràn URL dài, độ tương phản và header trên mobile."""
+    css = requests.get(f"{PHP_URL}/assets/style.css", timeout=10)
+    assert css.status_code == 200
+    assert "overflow-wrap: anywhere" in css.text
+    assert "table-layout: fixed" in css.text
+    assert ".site-header { position: static; }" in css.text
+
