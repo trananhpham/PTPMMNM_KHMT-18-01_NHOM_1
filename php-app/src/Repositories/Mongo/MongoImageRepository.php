@@ -38,6 +38,66 @@ final class MongoImageRepository implements ImageRepositoryInterface
         return is_array($res['items'] ?? null) ? $res['items'] : [];
     }
 
+    public function listPaginated(
+        array $filters = [],
+        int $page = 1,
+        int $perPage = 24,
+        string $sort = 'newest',
+        bool $excludeDeleted = true
+    ): array {
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+        $query = [];
+        if (!empty($filters['collection_id'])) {
+            $query['collection_id'] = (string) $filters['collection_id'];
+        }
+        if (!empty($filters['status'])) {
+            $query['status'] = (string) $filters['status'];
+        } elseif ($excludeDeleted) {
+            $query['status'] = ['$ne' => 'deleted'];
+        }
+        if (!empty($filters['license_code'])) {
+            $query['license_code'] = (string) $filters['license_code'];
+        }
+        if (!empty($filters['index_status'])) {
+            $query['index_status'] = (string) $filters['index_status'];
+        }
+
+        $filterObj = empty($query) ? (object) [] : $query;
+        $countRes = $this->client->post('/count', [
+            'collection' => 'images',
+            'filter' => $filterObj,
+        ]);
+        $total = (int) ($countRes['count'] ?? 0);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $skip = ($page - 1) * $perPage;
+
+        $sortSpec = match ($sort) {
+            'title_asc' => [['title', 1], ['id', 1]],
+            'license' => [['license_code', 1], ['title', 1]],
+            default => [['created_at', -1], ['id', 1]],
+        };
+
+        $res = $this->client->post('/find', [
+            'collection' => 'images',
+            'filter' => $filterObj,
+            'sort' => $sortSpec,
+            'skip' => $skip,
+            'limit' => $perPage,
+        ]);
+
+        return [
+            'items' => is_array($res['items'] ?? null) ? $res['items'] : [],
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
     public function findById(string $id): ?array
     {
         $res = $this->client->post('/find-one', [

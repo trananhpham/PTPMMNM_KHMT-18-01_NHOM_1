@@ -11,6 +11,17 @@ interface ImageRepositoryInterface
      * @return list<array>
      */
     public function list(array $filters = [], bool $excludeDeleted = true): array;
+    /**
+     * @param array{collection_id?:string,status?:string,license_code?:string,index_status?:string} $filters
+     * @return array{items:list<array>,total:int,page:int,per_page:int,total_pages:int}
+     */
+    public function listPaginated(
+        array $filters = [],
+        int $page = 1,
+        int $perPage = 24,
+        string $sort = 'newest',
+        bool $excludeDeleted = true
+    ): array;
     public function findById(string $id): ?array;
     public function findBySha256(string $sha256): ?array;
     /**

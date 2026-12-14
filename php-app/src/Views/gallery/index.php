@@ -33,6 +33,15 @@
     </div>
 
     <div class="form-group">
+      <label for="filter-sort">Sắp xếp (khi duyệt)</label>
+      <select id="filter-sort" name="sort">
+        <option value="newest" <?= ($sort ?? 'newest') === 'newest' ? 'selected' : '' ?>>Mới nhất</option>
+        <option value="title_asc" <?= ($sort ?? '') === 'title_asc' ? 'selected' : '' ?>>Tên ảnh A → Z</option>
+        <option value="license" <?= ($sort ?? '') === 'license' ? 'selected' : '' ?>>Theo giấy phép</option>
+      </select>
+    </div>
+
+    <div class="form-group">
       <label for="filter-limit">Số kết quả</label>
       <input id="filter-limit" type="number" name="limit" min="1" max="60" value="<?= (int) $limit ?>">
     </div>
@@ -142,5 +151,33 @@
         </article>
       <?php endforeach; ?>
     </div>
+
+    <?php if (is_array($pagination ?? null) && (int) $pagination['total_pages'] > 1): ?>
+      <?php
+        $curPage = (int) $pagination['page'];
+        $totalPages = (int) $pagination['total_pages'];
+        $baseQuery = [
+            'collection' => $activeCollection['slug'] ?? '',
+            'license' => $licenseCode,
+            'sort' => $sort ?? 'newest',
+            'limit' => $limit,
+        ];
+      ?>
+      <nav aria-label="Phân trang kho ảnh" style="display:flex;justify-content:center;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:1.25rem;">
+        <?php if ($curPage > 1): ?>
+          <a class="btn btn-secondary btn-sm" href="/?<?= e(http_build_query($baseQuery + ['page' => $curPage - 1])) ?>">&larr; Trang trước</a>
+        <?php endif; ?>
+        <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+          <a class="btn <?= $p === $curPage ? 'btn-primary' : 'btn-secondary' ?> btn-sm"
+             href="/?<?= e(http_build_query($baseQuery + ['page' => $p])) ?>"
+             <?= $p === $curPage ? 'aria-current="page"' : '' ?>>
+            <?= $p ?>
+          </a>
+        <?php endfor; ?>
+        <?php if ($curPage < $totalPages): ?>
+          <a class="btn btn-secondary btn-sm" href="/?<?= e(http_build_query($baseQuery + ['page' => $curPage + 1])) ?>">Trang sau &rarr;</a>
+        <?php endif; ?>
+      </nav>
+    <?php endif; ?>
   <?php endif; ?>
 </section>

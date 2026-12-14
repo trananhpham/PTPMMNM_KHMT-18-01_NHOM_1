@@ -31,6 +31,33 @@
     }
   });
 
+  function copyTextWithFeedback(btn, text) {
+    function done() {
+      var old = btn.textContent;
+      btn.textContent = 'Đã sao chép!';
+      setTimeout(function () { btn.textContent = old; }, 1600);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text, done);
+      });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    cb();
+  }
+
   // Nút sao chép nhanh mã nhúng / URL
   document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -38,13 +65,16 @@
       var el = sel ? document.querySelector(sel) : null;
       if (!el) return;
       var text = el.value !== undefined ? el.value : el.textContent;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).then(function () {
-          var old = btn.textContent;
-          btn.textContent = 'Đã sao chép!';
-          setTimeout(function () { btn.textContent = old; }, 1600);
-        });
-      }
+      copyTextWithFeedback(btn, text);
+    });
+  });
+
+  // Nút sao chép ghi công TASL 1 chạm (Plain / HTML / Markdown)
+  document.querySelectorAll('[data-copy-text]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy-text') || '';
+      if (!text) return;
+      copyTextWithFeedback(btn, text);
     });
   });
 })();

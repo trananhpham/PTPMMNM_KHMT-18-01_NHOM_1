@@ -15,6 +15,7 @@
 
     <div class="inline-actions">
       <a href="/admin/images/upload" class="btn btn-primary">+ Tải ảnh mới</a>
+      <a href="/admin/images/bulk-import" class="btn btn-secondary">+ Nhập hàng loạt (ZIP/CSV)</a>
       <form method="post" action="/admin/reindex-all" class="inline-form" data-loading-text="Đang dựng lại toàn bộ chỉ mục SigLIP..." data-status-target="admin-live-status">
         <input type="hidden" name="_csrf" value="<?= e(csrf_token()) ?>">
         <input type="hidden" name="return_to" value="/admin/images">

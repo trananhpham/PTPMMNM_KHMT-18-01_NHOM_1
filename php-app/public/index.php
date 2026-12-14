@@ -39,8 +39,9 @@ try {
     $evalCtrl = new EvalController($repos, $python, $sync);
     $embedCtrl = new EmbedController($repos, $python, $sync);
 
-    // Health check endpoint của ứng dụng PHP
+    // Health check endpoint của ứng dụng PHP (tự đồng bộ vector nếu Python vừa khởi động lại với SQL)
     if ($path === '/health') {
+        $sync->ensurePythonVectorsLoaded();
         $pyHealth = $python->health();
         json_response([
             'status' => 'ok',
@@ -73,6 +74,10 @@ try {
     }
     if ($path === '/api/public/collections' && ($method === 'GET' || $method === 'OPTIONS')) {
         $galleryCtrl->apiPublicCollections();
+        exit;
+    }
+    if ($path === '/api/public/similar' && ($method === 'GET' || $method === 'OPTIONS')) {
+        $galleryCtrl->apiPublicSimilar();
         exit;
     }
 
@@ -116,6 +121,14 @@ try {
     }
     if ($path === '/admin/images/upload' && $method === 'POST') {
         $adminCtrl->storeImage();
+        exit;
+    }
+    if ($path === '/admin/images/bulk-import' && $method === 'GET') {
+        $adminCtrl->showBulkImportForm();
+        exit;
+    }
+    if ($path === '/admin/images/bulk-import' && $method === 'POST') {
+        $adminCtrl->handleBulkImport();
         exit;
     }
     if (preg_match('#^/admin/images/([^/]+)/edit$#', $path, $m) && $method === 'GET') {
