@@ -219,6 +219,7 @@ def search(req: SearchRequest):
     sub_vecs = [engine.encode_text(c) for c in sub_clauses] if len(sub_clauses) >= 2 else None
     neg_vecs = [engine.encode_text(c) for c in negated_clauses] if negated_clauses else None
     min_score = req.min_score if req.min_score is not None else settings.MIN_SCORE
+    min_hybrid_score = req.min_hybrid_score if req.min_hybrid_score is not None else settings.MIN_HYBRID_SCORE
 
     total_candidates, raw_results = store.search(
         query_vector=q_vec,
@@ -234,6 +235,7 @@ def search(req: SearchRequest):
         alpha=req.alpha,
         min_score=min_score,
         min_siglip_prob=settings.MIN_SIGLIP_PROB,
+        min_hybrid_score=min_hybrid_score,
         apply_threshold=req.apply_threshold,
     )
 

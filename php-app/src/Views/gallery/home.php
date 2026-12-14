@@ -18,7 +18,10 @@ $featuredList = $featuredImages ?? [];
 
       <form method="get" action="/gallery" class="hero-search-bar" role="search">
         <label for="hero-q" class="skip-link">Nhập mô tả tiếng Việt để tìm ảnh</label>
-        <input id="hero-q" type="text" name="q" placeholder="Thử nhập: phòng máy có bảng trắng, phố cổ hội an có đèn lồng..." autocomplete="off">
+        <div class="search-suggest-wrap search-suggest-hero">
+          <input id="hero-q" type="text" name="q" placeholder="Thử nhập: nhà, phòng máy có bảng trắng, phố cổ hội an..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hero-suggest-list" data-suggest-list="hero-suggest-list" data-suggest-submit="1">
+          <div id="hero-suggest-list" class="search-suggest-list" role="listbox" hidden></div>
+        </div>
         <button type="submit" class="btn hero-search-btn">Tìm ảnh ngay</button>
       </form>
 

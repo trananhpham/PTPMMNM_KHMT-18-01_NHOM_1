@@ -99,6 +99,7 @@ class SearchRequest(BaseModel):
     mode: Literal["hybrid", "vision_only", "meta_only"] = Field(default="hybrid")
     alpha: float = Field(default=0.80, ge=0.0, le=1.0)
     min_score: float | None = Field(default=None, ge=-1.0, le=1.0)
+    min_hybrid_score: float | None = Field(default=None, ge=0.0, le=1.0)
     apply_threshold: bool = Field(
         default=True,
         description="False khi chạy màn hình Rà soát kết quả để luôn xem được thứ hạng đầy đủ",

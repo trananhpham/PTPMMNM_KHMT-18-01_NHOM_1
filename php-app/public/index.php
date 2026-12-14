@@ -76,6 +76,10 @@ try {
         $galleryCtrl->apiPublicSearch();
         exit;
     }
+    if ($path === '/api/public/suggest' && ($method === 'GET' || $method === 'OPTIONS')) {
+        $galleryCtrl->apiPublicSuggest();
+        exit;
+    }
     if ($path === '/api/public/collections' && ($method === 'GET' || $method === 'OPTIONS')) {
         $galleryCtrl->apiPublicCollections();
         exit;

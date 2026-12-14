@@ -142,9 +142,6 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
           <h3 class="card-title"><a href="<?= e($sDetailUrl) ?>"><?= e((string) $sim['title']) ?></a></h3>
           <div class="inline-actions">
             <span class="badge badge-license"><?= e($sLic['code']) ?></span>
-            <?php if (!empty($sim['_score'])): ?>
-              <span class="badge badge-score">Tương đồng: <?= number_format((float) $sim['_score']['score'], 3) ?></span>
-            <?php endif; ?>
           </div>
           <div class="card-attribution">
             <div><strong>Tác giả:</strong> <?= e((string) $sim['author_name']) ?></div>

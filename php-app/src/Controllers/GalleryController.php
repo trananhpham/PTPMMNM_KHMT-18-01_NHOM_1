@@ -293,6 +293,7 @@ final class GalleryController
 
         $query = trim((string) ($_GET['q'] ?? ''));
         $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
+        $licenseCode = trim((string) ($_GET['license'] ?? ''));
         $limit = isset($_GET['limit']) ? max(1, min(100, (int) $_GET['limit'])) : AppConfig::defaultTopK();
         $mode = (string) ($_GET['mode'] ?? 'hybrid');
         if (!in_array($mode, ['hybrid', 'vision_only', 'meta_only'], true)) {
@@ -350,6 +351,9 @@ final class GalleryController
             if ($activeColId !== null) {
                 $filters['collection_id'] = $activeColId;
             }
+            if ($licenseCode !== '') {
+                $filters['license_code'] = $licenseCode;
+            }
             $list = array_slice($this->repos->images->list($filters, true), 0, $limit);
             $out = array_map(static fn(array $img): array => $formatItem($img, null), $list);
             json_response([
@@ -361,7 +365,7 @@ final class GalleryController
         }
 
         $this->sync->ensurePythonVectorsLoaded();
-        $candidateIds = $this->repos->images->listPublishedIds($activeColId);
+        $candidateIds = $this->repos->images->listPublishedIds($activeColId, $licenseCode !== '' ? $licenseCode : null);
         if (empty($candidateIds)) {
             json_response([
                 'status' => 'ok',
@@ -497,5 +501,191 @@ final class GalleryController
             'count' => count($out),
             'results' => $out,
         ], 200, true);
+    }
+
+    /**
+     * Public JSON API gợi ý từ khóa liên quan động khi người dùng gõ trong ô tìm kiếm (CORS enabled).
+     * Chỉ trả về các từ/cụm từ liên quan trực tiếp tới từ khóa đang gõ từ các ảnh đang công bố (published).
+     */
+    public function apiPublicSuggest(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+            json_response(['status' => 'ok'], 200, true);
+        }
+
+        $query = trim((string) ($_GET['q'] ?? ''));
+        $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
+        $licenseCode = trim((string) ($_GET['license'] ?? ''));
+        $limit = isset($_GET['limit']) ? max(1, min(15, (int) $_GET['limit'])) : 8;
+
+        if ($query === '') {
+            json_response([
+                'status' => 'ok',
+                'query' => '',
+                'suggestions' => [],
+            ], 200, true);
+        }
+
+        $collections = $this->repos->collections->all(true);
+        $activeColId = null;
+        foreach ($collections as $c) {
+            if ($collectionSlug !== '' && (string) ($c['slug'] ?? '') === $collectionSlug) {
+                $activeColId = (string) $c['id'];
+                break;
+            }
+        }
+        if ($collectionSlug !== '' && $activeColId === null) {
+            json_response([
+                'status' => 'ok',
+                'query' => $query,
+                'suggestions' => [],
+            ], 200, true);
+        }
+
+        $filters = ['status' => 'published'];
+        if ($activeColId !== null) {
+            $filters['collection_id'] = $activeColId;
+        }
+        if ($licenseCode !== '') {
+            $filters['license_code'] = $licenseCode;
+        }
+        $publishedImages = $this->repos->images->list($filters, true);
+        $publishedIdSet = [];
+        foreach ($publishedImages as $img) {
+            $publishedIdSet[(string) $img['id']] = true;
+        }
+
+        $qLower = mb_strtolower(preg_replace('/\s+/u', ' ', $query) ?? $query, 'UTF-8');
+        $qAscii = self::stripVietnameseAccents($qLower);
+        $queryHasAccents = ($qLower !== $qAscii);
+        $needle = $queryHasAccents ? $qLower : $qAscii;
+        $wordPrefixPattern = '/(?:^|[^\p{L}\p{N}])' . preg_quote($needle, '/') . '/u';
+
+        $scored = [];
+        $consider = static function (string $rawText, string $type, int $basePriority) use (
+            &$scored,
+            $queryHasAccents,
+            $needle,
+            $wordPrefixPattern
+        ): void {
+            $text = trim(preg_replace('/\s+/u', ' ', $rawText) ?? $rawText);
+            if ($text === '' || mb_strlen($text, 'UTF-8') < 2) {
+                return;
+            }
+            $hayLower = mb_strtolower($text, 'UTF-8');
+            $haystack = $queryHasAccents ? $hayLower : self::stripVietnameseAccents($hayLower);
+
+            if (!preg_match($wordPrefixPattern, $haystack)) {
+                return;
+            }
+
+            $key = $hayLower;
+            $rank = $basePriority;
+            if (str_starts_with($haystack, $needle)) {
+                $rank += 25;
+            }
+            // Ưu tiên cụm từ ngắn gọn, tự nhiên hơn câu quá dài
+            $lenPenalty = (int) min(20, floor(mb_strlen($text, 'UTF-8') / 10));
+            $rank -= $lenPenalty;
+
+            if (!isset($scored[$key]) || $rank > $scored[$key]['rank']) {
+                $scored[$key] = [
+                    'text' => $text,
+                    'type' => $type,
+                    'rank' => $rank,
+                ];
+            }
+        };
+
+        // 1. Ưu tiên các cụm mô tả mẫu (eval_queries) có ảnh mục tiêu đang published
+        foreach ($this->repos->evalQueries->allWithTargets() as $eq) {
+            $exactIds = $eq['exact_image_ids'] ?? [];
+            $hasValidTarget = empty($exactIds);
+            foreach ($exactIds as $eid) {
+                if (isset($publishedIdSet[(string) $eid])) {
+                    $hasValidTarget = true;
+                    break;
+                }
+            }
+            if ($hasValidTarget) {
+                $consider((string) ($eq['query_text'] ?? ''), 'query', 100);
+            }
+        }
+
+        // 2. Tiêu đề ảnh công bố & các cụm ngắn trích từ tiêu đề
+        foreach ($publishedImages as $img) {
+            $title = trim((string) ($img['title'] ?? ''));
+            if ($title !== '') {
+                $consider($title, 'title', 80);
+                // Tách cụm ngắn trước từ nối "với / bên / tại / có / ở / giữa" để gợi ý gọn hơn
+                $shortParts = preg_split('/\s+(?:với|bên|tại|ở|giữa|và)\s+/iu', $title) ?: [];
+                foreach ($shortParts as $sp) {
+                    $sp = trim((string) $sp, " ,.;:-");
+                    if ($sp !== '' && $sp !== $title && mb_strlen($sp, 'UTF-8') >= 4) {
+                        $consider($sp, 'phrase', 85);
+                    }
+                }
+            }
+        }
+
+        // 3. Chỉ fallback sang description_tags khi tiêu đề & mô tả mẫu chưa có gợi ý nào khớp
+        if (empty($scored)) {
+            foreach ($publishedImages as $img) {
+                $tags = trim((string) ($img['description_tags'] ?? ''));
+                if ($tags === '') {
+                    continue;
+                }
+                $tagParts = preg_split('/[,;.|]+/u', $tags) ?: [];
+                foreach ($tagParts as $tp) {
+                    $tp = trim((string) $tp);
+                    if ($tp !== '' && mb_strlen($tp, 'UTF-8') >= 4 && mb_strlen($tp, 'UTF-8') <= 60) {
+                        $consider($tp, 'tag', 50);
+                    }
+                }
+            }
+        }
+
+        usort($scored, static function (array $a, array $b): int {
+            if ($a['rank'] !== $b['rank']) {
+                return $b['rank'] <=> $a['rank'];
+            }
+            return mb_strlen($a['text'], 'UTF-8') <=> mb_strlen($b['text'], 'UTF-8');
+        });
+
+        $suggestions = array_map(
+            static fn(array $item): array => [
+                'text' => $item['text'],
+                'type' => $item['type'],
+            ],
+            array_slice(array_values($scored), 0, $limit)
+        );
+
+        json_response([
+            'status' => 'ok',
+            'query' => $query,
+            'count' => count($suggestions),
+            'suggestions' => $suggestions,
+        ], 200, true);
+    }
+
+    private static function stripVietnameseAccents(string $text): string
+    {
+        $lower = mb_strtolower($text, 'UTF-8');
+        $map = [
+            'à' => 'a', 'á' => 'a', 'ạ' => 'a', 'ả' => 'a', 'ã' => 'a',
+            'â' => 'a', 'ầ' => 'a', 'ấ' => 'a', 'ậ' => 'a', 'ẩ' => 'a', 'ẫ' => 'a',
+            'ă' => 'a', 'ằ' => 'a', 'ắ' => 'a', 'ặ' => 'a', 'ẳ' => 'a', 'ẵ' => 'a',
+            'è' => 'e', 'é' => 'e', 'ẹ' => 'e', 'ẻ' => 'e', 'ẽ' => 'e',
+            'ê' => 'e', 'ề' => 'e', 'ế' => 'e', 'ệ' => 'e', 'ể' => 'e', 'ễ' => 'e',
+            'ì' => 'i', 'í' => 'i', 'ị' => 'i', 'ỉ' => 'i', 'ĩ' => 'i',
+            'ò' => 'o', 'ó' => 'o', 'ọ' => 'o', 'ỏ' => 'o', 'õ' => 'o',
+            'ô' => 'o', 'ồ' => 'o', 'ố' => 'o', 'ộ' => 'o', 'ổ' => 'o', 'ỗ' => 'o',
+            'ơ' => 'o', 'ờ' => 'o', 'ớ' => 'o', 'ợ' => 'o', 'ở' => 'o', 'ỡ' => 'o',
+            'ù' => 'u', 'ú' => 'u', 'ụ' => 'u', 'ủ' => 'u', 'ũ' => 'u',
+            'ư' => 'u', 'ừ' => 'u', 'ứ' => 'u', 'ự' => 'u', 'ử' => 'u', 'ữ' => 'u',
+            'ỳ' => 'y', 'ý' => 'y', 'ỵ' => 'y', 'ỷ' => 'y', 'ỹ' => 'y',
+            'đ' => 'd',
+        ];
+        return strtr($lower, $map);
     }
 }
