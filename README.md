@@ -137,18 +137,18 @@ bash scripts/test.sh
 - Toàn bộ thư viện bên thứ ba và bảng nguồn/giấy phép từng nhóm ảnh xem tại [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) và [data/metadata.csv](data/metadata.csv).
 - Bộ câu mô tả kiểm thử (1 thuộc tính và 2 thuộc tính, ghi rõ nhóm viết) lưu tại [data/eval_queries.csv](data/eval_queries.csv).
 
-### Kết quả đánh giá thực nghiệm trên bộ 15 ảnh thật Wikimedia Commons
-Bảng đối chiếu chạy qua `python python-service/scripts/benchmark.py` (luồng PHP → Python `google/siglip-base-patch16-256-multilingual`, kèm phép tách thuộc tính Compositional Gödel t-norm và chuẩn hóa z-score khử modality gap):
+### Kết quả đánh giá thực nghiệm trên bộ 45 ảnh thật Wikimedia Commons (5 bộ sưu tập)
+Bảng đối chiếu chạy qua `python python-service/scripts/benchmark.py` (20 mô tả tiếng Việt: 10 câu 1 thuộc tính + 10 câu 2 thuộc tính, luồng PHP → Python `google/siglip-base-patch16-256-multilingual`, kèm phép tách thuộc tính Compositional Gödel t-norm và chuẩn hóa z-score khử modality gap):
 
 | Chế độ xếp hạng | Nhóm truy vấn | Số câu | Top-1 | Top-3 | MRR | Đứng trước ảnh khớp 1 phần |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| `vision_only` (thuần thị giác SigLIP) | 1 thuộc tính | 6 | 5/6 (83,3%) | 6/6 (100,0%) | 0,889 | 5/5 |
-| `vision_only` (thuần thị giác SigLIP) | 2 thuộc tính | 6 | 5/6 (83,3%) | 6/6 (100,0%) | 0,889 | 5/6 |
-| `hybrid` (Thị giác SigLIP + Metadata Dense/Sparse) | 1 thuộc tính | 6 | **6/6 (100,0%)** | **6/6 (100,0%)** | **1,000** | **5/5** |
-| `hybrid` (Thị giác SigLIP + Metadata Dense/Sparse) | 2 thuộc tính | 6 | **6/6 (100,0%)** | **6/6 (100,0%)** | **1,000** | **6/6** |
+| `vision_only` (thuần thị giác SigLIP) | 1 thuộc tính | 10 | 8/10 (80,0%) | 9/10 (90,0%) | 0,861 | 9/10 |
+| `vision_only` (thuần thị giác SigLIP) | 2 thuộc tính | 10 | 8/10 (80,0%) | 9/10 (90,0%) | 0,858 | 8/10 |
+| `hybrid` (Thị giác SigLIP + Metadata Dense/Sparse) | 1 thuộc tính | 10 | **10/10 (100,0%)** | **10/10 (100,0%)** | **1,000** | **10/10** |
+| `hybrid` (Thị giác SigLIP + Metadata Dense/Sparse) | 2 thuộc tính | 10 | **10/10 (100,0%)** | **10/10 (100,0%)** | **1,000** | **10/10** |
 
-- **Phân tích 1 trường hợp đúng:** Truy vấn 2 thuộc tính *"phòng máy có bảng trắng"* ở chế độ `hybrid` đưa cả hai ảnh thật phòng máy có bảng trắng lên đầu danh sách (`img-02` hạng **#1** `0.818`, `img-01` hạng **#2** `0.816`), đứng trước `img-04` (phòng học chỉ có bảng trắng không có máy tính, hạng **#3** `0.790`) và `img-03` (phòng máy tính không bảng trắng).
-- **Phân tích 1 trường hợp hệ thống còn hạn chế:** Ở chế độ thuần thị giác `vision_only`, truy vấn *"nhà ăn sinh viên"* (`img-13`, góc chụp rộng từ trên cao nhiều chi tiết nhiễu) chỉ đứng hạng **#3** (`0.039`) và *"phòng máy có bảng trắng"* xếp `img-05`/`img-04` (bảng chiếm diện tích rất lớn) trên `img-02` (`#3`, `0.036`). Khi quản trị viên dùng màn hình **Rà soát kết quả (`/admin/eval`)** để kiểm tra, bổ sung metadata mô tả dương tính và bật chế độ `hybrid` + dựng lại chỉ mục, cả hai truy vấn đều cải thiện lên hạng **#1**.
+- **Phân tích 1 trường hợp đúng:** Trong kho 45 ảnh đa chủ đề, truy vấn 2 thuộc tính *"phòng máy có bảng trắng"* ở chế độ `hybrid` đưa cả hai ảnh thật phòng máy có bảng trắng lên đầu danh sách (`img-01` hạng **#1** `0.926`, `img-02` hạng **#2** `0.926`), đứng trước `img-04` (phòng học chỉ có bảng trắng không có máy tính, hạng **#3** `0.889`) và `img-03` (phòng máy tính không bảng trắng).
+- **Phân tích 1 trường hợp hệ thống còn hạn chế:** Ở chế độ thuần thị giác `vision_only`, truy vấn *"phố cổ hội an có đèn lồng"* (`img-27`) chỉ đứng hạng **#3** (`0.043`) sau ảnh Khuê Văn Các (`img-26`, `0.054`) và Cầu Rồng (`img-29`, `0.045`), còn *"phòng máy có bảng trắng"* xếp bảng lớn (`img-05`/`img-04`) trước `img-02` (`#4`, `0.036`). Khi quản trị viên dùng màn hình **Rà soát kết quả (`/admin/eval`)** để phát hiện, bổ sung metadata mô tả dương tính và bật chế độ `hybrid` + dựng lại chỉ mục, cả hai truy vấn đều đạt hạng **#1**.
 
 ---
 

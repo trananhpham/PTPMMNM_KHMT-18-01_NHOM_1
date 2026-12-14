@@ -43,6 +43,7 @@ final class GalleryController
         $searchMeta = null;
         $items = [];
 
+        $totalPublishedCount = null;
         if ($query !== '') {
             $this->sync->ensurePythonVectorsLoaded();
             $candidateIds = $this->repos->images->listPublishedIds($activeColId, $licenseCode !== '' ? $licenseCode : null);
@@ -92,7 +93,10 @@ final class GalleryController
                 $filters['license_code'] = $licenseCode;
             }
             $allPublished = $this->repos->images->list($filters, true);
-            $items = array_slice($allPublished, 0, $limit);
+            $totalPublishedCount = count($allPublished);
+            $browseLimit = isset($_GET['limit']) ? $limit : max(24, $limit);
+            $items = array_slice($allPublished, 0, $browseLimit);
+            $limit = $browseLimit;
         }
 
         render_view('gallery/index', [
@@ -105,6 +109,7 @@ final class GalleryController
             'licenses' => license_catalog(),
             'limit' => $limit,
             'items' => $items,
+            'totalPublishedCount' => $totalPublishedCount,
             'searchError' => $searchError,
             'searchMeta' => $searchMeta,
         ]);
