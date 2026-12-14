@@ -22,6 +22,7 @@ class Settings:
     DEFAULT_ALPHA: float = float(os.getenv("SEARCH_HYBRID_ALPHA", "0.80"))
     MIN_SCORE: float = float(os.getenv("SEARCH_MIN_SCORE", "0.04"))
     MIN_SIGLIP_PROB: float = float(os.getenv("SEARCH_MIN_SIGLIP_PROB", "0.003"))
+    MIN_HYBRID_SCORE: float = float(os.getenv("SEARCH_MIN_HYBRID_SCORE", "0.85"))
 
     DB_DRIVER: str = os.getenv("DB_DRIVER", "pgsql").lower()
     MONGODB_URI: str = os.getenv("MONGODB_URI", "")

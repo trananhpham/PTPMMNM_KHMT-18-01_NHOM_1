@@ -4,10 +4,13 @@
     Nhập mô tả tự nhiên bằng tiếng Việt (hỗ trợ cả không dấu và phủ định <em>"không có ..."</em>) hoặc lọc theo bộ sưu tập và giấy phép tái sử dụng.
   </p>
 
-  <form method="get" action="/gallery" class="search-form" data-loading-text="Đang gửi mô tả tiếng Việt tới dịch vụ AI SigLIP để xếp hạng ảnh..." data-status-target="search-live-status">
+  <form id="gallery-search-form" method="get" action="/gallery" class="search-form" data-live-search="1" data-loading-text="Đang gửi mô tả tiếng Việt tới dịch vụ AI SigLIP để xếp hạng ảnh..." data-status-target="search-live-status">
     <div class="form-group">
       <label for="search-query">Mô tả ảnh bằng tiếng Việt</label>
-      <input id="search-query" type="text" name="q" value="<?= e($query) ?>" placeholder="Ví dụ: phòng máy có bảng trắng..." autocomplete="off">
+      <div class="search-suggest-wrap">
+        <input id="search-query" type="text" name="q" value="<?= e($query) ?>" placeholder="Ví dụ: nhà, phòng máy có bảng trắng..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest-list" data-suggest-list="search-suggest-list">
+        <div id="search-suggest-list" class="search-suggest-list" role="listbox" hidden></div>
+      </div>
     </div>
 
     <div class="form-group">
@@ -56,7 +59,7 @@
 
   <div id="search-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
 
-  <div class="quick-chips">
+  <div id="gallery-quick-chips" class="quick-chips" <?= $query !== '' ? 'hidden' : '' ?>>
     <span>Gợi ý thử nhanh:</span>
     <a class="chip-link" href="/gallery?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a>
     <a class="chip-link" href="/gallery?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a>
@@ -71,13 +74,13 @@
   <div class="alert alert-error" role="alert">
     <strong>Không thể tìm kiếm bằng AI lúc này:</strong> <?= e($searchError) ?>
     <div style="margin-top:0.6rem;" class="inline-actions">
-      <a class="btn btn-primary btn-sm" href="/?<?= e(http_build_query(['q' => $query, 'collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => $limit])) ?>">Thử tìm lại</a>
-      <a class="btn btn-secondary btn-sm" href="/?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode])) ?>">Duyệt thủ công theo bộ sưu tập</a>
+      <a class="btn btn-primary btn-sm" href="/gallery?<?= e(http_build_query(['q' => $query, 'collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => $limit])) ?>">Thử tìm lại</a>
+      <a class="btn btn-secondary btn-sm" href="/gallery?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode])) ?>">Duyệt thủ công theo bộ sưu tập</a>
     </div>
   </div>
 <?php endif; ?>
 
-<section aria-labelledby="results-heading">
+<section id="gallery-results-section" aria-labelledby="results-heading">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
     <h2 id="results-heading" style="margin:0;font-size:1.12rem;">
       <?php if ($query !== ''): ?>
@@ -89,13 +92,14 @@
         <?php endif; ?>
       <?php endif; ?>
     </h2>
-    <?php if ($searchMeta !== null): ?>
-      <span style="font-size:0.85rem;color:var(--iv-muted);">
-        Xếp hạng trên <?= (int) $searchMeta['total_candidates'] ?> ảnh công bố · <?= (int) $searchMeta['latency_ms'] ?> ms
-      </span>
-    <?php endif; ?>
+    <span id="gallery-search-meta" style="font-size:0.85rem;color:var(--iv-muted);" <?= $searchMeta === null ? 'hidden' : '' ?>>
+      <?php if ($searchMeta !== null): ?>
+        Đã lọc tự động trên <?= (int) $searchMeta['total_candidates'] ?> ảnh công bố · <?= (int) $searchMeta['latency_ms'] ?> ms
+      <?php endif; ?>
+    </span>
   </div>
 
+  <div id="gallery-results-body">
   <?php if (empty($items) && $searchError === null): ?>
     <div class="panel" role="status" aria-live="polite">
       <p style="margin:0 0 0.6rem;"><strong>Không tìm thấy ảnh phù hợp</strong> với tiêu chí hiện tại.</p>
@@ -126,11 +130,6 @@
               <span class="badge badge-license" title="<?= e($lic['summary']) ?>"><?= e($lic['code']) ?></span>
               <?php if ($col !== null): ?>
                 <span class="badge"><?= e((string) $col['name']) ?></span>
-              <?php endif; ?>
-              <?php if (!empty($img['_score'])): ?>
-                <span class="badge badge-score" title="Điểm SigLIP Hybrid (Thị giác + Metadata)">
-                  Độ khớp: <?= number_format((float) $img['_score']['score'], 3) ?>
-                </span>
               <?php endif; ?>
             </div>
 
@@ -180,4 +179,5 @@
       </nav>
     <?php endif; ?>
   <?php endif; ?>
+  </div>
 </section>

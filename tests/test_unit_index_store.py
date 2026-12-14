@@ -73,3 +73,33 @@ def test_find_similar_excludes_source_and_ranks_visually_closest():
     assert "a" not in ids
     assert ids[0] == "b"
     assert res[0]["score"] > res[1]["score"]
+
+
+def test_accented_query_does_not_falsely_match_different_diacritics():
+    pho_noodle = _clause_lexical_score("phở", [], "Bát phở bò nóng hổi. tô phở nước dùng")
+    pho_street = _clause_lexical_score("phở", [], "Phố cổ Hội An. con phố cổ đèn lồng")
+    assert pho_noodle >= 0.95
+    assert pho_street <= 0.25
+
+
+def test_min_hybrid_score_filters_low_relevance_candidates():
+    store = VectorIndexStore()
+    store.upsert("exact", [0.95, 0.05, 0.0, 0.0], [0.95, 0.05, 0.0, 0.0], "Nhà ăn sinh viên. khu căng tin nhà ăn")
+    store.upsert("noise1", [0.10, 0.90, 0.0, 0.0], [0.10, 0.90, 0.0, 0.0], "Hồ Hoàn Kiếm. mặt hồ xanh")
+    store.upsert("noise2", [0.05, 0.05, 0.95, 0.0], [0.05, 0.05, 0.95, 0.0], "Bãi biển cát trắng. hàng dừa")
+    store.upsert("noise3", [0.0, 0.05, 0.10, 0.95], [0.0, 0.05, 0.10, 0.95], "Con mèo ngủ. thú cưng")
+
+    q = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    _, res = store.search(
+        query_vector=q,
+        prob_fn=_dummy_prob,
+        query_text="nhà ăn sinh viên",
+        top_k=10,
+        mode="hybrid",
+        alpha=0.5,
+        min_hybrid_score=0.85,
+        apply_threshold=True,
+    )
+    ids = [r["image_id"] for r in res]
+    assert ids == ["exact"]
+

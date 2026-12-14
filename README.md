@@ -65,11 +65,12 @@ docker compose up --build
 *(Tự khởi tạo CSDL MySQL 8.0 từ [database/schema_mysql.sql](database/schema_mysql.sql), nạp 45 ảnh mẫu và chạy trọn bộ không phụ thuộc hệ điều hành. Nếu cần chạy cục bộ không cài DB server, đặt `DB_DRIVER=sqlite` trong `.env`.)*
 
 ### D. Địa chỉ truy cập & Kiểm thử tự động
-- **Web chính (có phân trang, sắp xếp, tìm không dấu & phủ định):** `http://127.0.0.1:8080`
+- **Trang chủ giới thiệu (giao diện sidebar dọc navy hiện đại):** `http://127.0.0.1:8080/`
+- **Kho ảnh & Tra cứu AI tiếng Việt (gợi ý từ khóa liên quan động, tự động lọc ảnh theo độ khớp cao, phân trang, sắp xếp, tìm không dấu & phủ định):** `http://127.0.0.1:8080/gallery`
 - **Đăng nhập quản trị demo:** `http://127.0.0.1:8080/login` (tài khoản mặc định trong `.env`: `admin` / `admin123`)
 - **Nhập hàng loạt (ZIP + CSV):** `http://127.0.0.1:8080/admin/images/bulk-import`
 - **Trang nhúng (iframe, kèm nút sao chép ghi công):** `http://127.0.0.1:8080/embed`
-- **API công khai (CORS):** `/api/public/search`, `/api/public/similar?id=img-01`, `/api/public/collections`
+- **API công khai (CORS):** `/api/public/search`, `/api/public/suggest?q=nhà`, `/api/public/similar?id=img-01`, `/api/public/collections`
 - **Tài liệu API Python (Swagger):** `http://127.0.0.1:8001/docs`
 - **Chạy kiểm thử tự động PHP–Python & Benchmark:**
 ```bash
@@ -81,14 +82,14 @@ bash scripts/test.sh
 ## 2. Người dùng & Chức năng chính
 
 ### Vai trò người dùng
-- **Người dùng cuối (Viewer):** Duyệt kho ảnh theo bộ sưu tập/giấy phép, nhập mô tả tiếng Việt để tìm ảnh, xem trang chi tiết đầy đủ ghi công (chuẩn TASL) và mở tệp ảnh gốc.
+- **Người dùng cuối (Viewer):** Xem trang chủ giới thiệu (`/`), duyệt kho ảnh (`/gallery`) theo bộ sưu tập/giấy phép, nhập mô tả tiếng Việt với gợi ý từ khóa liên quan động và tự động lọc ảnh theo độ khớp cao, xem trang chi tiết đầy đủ ghi công (chuẩn TASL) và mở tệp ảnh gốc.
 - **Người quản trị / phụ trách kho (Admin):** Quản lý bộ sưu tập, tải ảnh kèm thông tin ghi công bắt buộc, sửa/ẩn/gỡ ảnh (đồng bộ ngay với chỉ mục tìm kiếm), rà soát chất lượng tìm kiếm trên tập mô tả thử (1 & 2 thuộc tính), dựng lại chỉ mục (Re-index) và tạo mã nhúng.
 
 ### 5 nhóm chức năng bắt buộc
 1. **Quản lý kho ảnh và giấy phép:** Tạo bộ sưu tập, tải ảnh (kiểm tra MIME/kích thước/SHA-256 chống trùng), bắt buộc khai báo tác giả, nguồn, giấy phép; sửa, ẩn hoặc gỡ ảnh tự động đồng bộ chỉ mục; khi dịch vụ AI lỗi/timeout vẫn giữ ảnh đã lưu kèm nút **Thử lập chỉ mục lại** mà không tạo bản ghi trùng.
 2. **Duyệt và mở ảnh:** Lọc theo bộ sưu tập/giấy phép, xem ảnh thu nhỏ, mở tệp ảnh gốc độ phân giải đầy đủ và xem trang chi tiết ghi công.
-3. **Tìm theo mô tả tiếng Việt:** PHP gửi câu mô tả và danh sách ảnh công bố (`published`) sang Python; Python xếp hạng bằng **SigLIP Multilingual** (`google/siglip-base-patch16-256-multilingual`); PHP lọc quyền công bố và hiển thị trạng thái rõ ràng khi đang xử lý, lỗi hoặc không có kết quả.
-4. **Rà soát kết quả (`/admin/eval`):** Đưa bộ mô tả thử (phân loại **1 thuộc tính** và **2 thuộc tính**) vào hệ thống, xem hạng (Rank) ảnh đúng, đối chiếu trực tiếp với ảnh chỉ khớp 1 thuộc tính, sửa metadata hoặc bấm **Dựng lại chỉ mục (Re-index)** rồi kiểm tra lại.
+3. **Tìm theo mô tả tiếng Việt:** Hỗ trợ **gợi ý từ khóa liên quan động** (`/api/public/suggest`) ngay khi người dùng đang gõ (chỉ hiển thị các cụm từ liên quan trực tiếp, hỗ trợ phím điều hướng và phân biệt tiếng Việt có dấu/không dấu); đồng thời **tự động lọc trực tiếp lưới ảnh** theo ngưỡng độ khớp cao (`SEARCH_MIN_HYBRID_SCORE`, mặc định `0.85` trong `.env`) bằng **SigLIP Multilingual** (`google/siglip-base-patch16-256-multilingual`) và ẩn chỉ số điểm kỹ thuật dưới thẻ ảnh người dùng cuối để giao diện gọn gàng. PHP luôn lọc lại quyền công bố (`published`) và hiển thị trạng thái rõ ràng khi đang xử lý, lỗi hoặc không có kết quả.
+4. **Rà soát kết quả (`/admin/eval`):** Đưa bộ mô tả thử (phân loại **1 thuộc tính** và **2 thuộc tính**) vào hệ thống, xem hạng (Rank) và điểm số chi tiết của ảnh đúng, đối chiếu trực tiếp với ảnh chỉ khớp 1 thuộc tính, sửa metadata hoặc bấm **Dựng lại chỉ mục (Re-index)** rồi kiểm tra lại.
 5. **Nhúng thư viện:** Cung cấp trang nhúng `/embed` (iframe) và Public Read API `/api/public/search` (bật CORS), đi kèm ví dụ trang HTML độc lập [examples/embed-demo.html](examples/embed-demo.html) giữ nguyên tác giả, giấy phép và nút mở ảnh gốc.
 
 ---
@@ -96,8 +97,8 @@ bash scripts/test.sh
 ## 3. Kiến trúc hệ thống & Hợp đồng HTTP/JSON (PHP ↔ Python)
 
 ### Kiến trúc tổng thể
-- **PHP 8.2+ (MVC nhẹ + Repository Pattern):** Xử lý giao diện, kiểm tra dữ liệu, phân quyền, nghiệp vụ, ghi CSDL qua `RepositoryFactory` (chuyển đổi linh hoạt giữa `pgsql`/`mysql` qua PDO và `mongodb` qua internal bridge mà không sửa Controller/View).
-- **Python 3.10+ (FastAPI + Uvicorn):** Dịch vụ AI độc lập tải mô hình `google/siglip-base-patch16-256-multilingual`, tách thuộc tính tiếng Việt (`có`, `với`, `và`, `kèm`, `cùng`) bằng phép hội mờ Gödel t-norm (`min`) và tính điểm kết hợp giữa thị giác với metadata (`Hybrid` dùng chuẩn hóa z-score khử modality gap, hỗ trợ đối chiếu trực tiếp với chế độ `vision_only` và `meta_only`).
+- **PHP 8.2+ (MVC nhẹ + Repository Pattern):** Xử lý giao diện sidebar dọc navy đồng bộ (`/` trang chủ giới thiệu, `/gallery` kho ảnh & tra cứu live-filter, `/admin/*` quản trị), gợi ý từ khóa liên quan `/api/public/suggest`, kiểm tra dữ liệu, phân quyền, nghiệp vụ, ghi CSDL qua `RepositoryFactory` (chuyển đổi linh hoạt giữa `pgsql`/`mysql`/`sqlite` qua PDO và `mongodb` qua internal bridge mà không sửa Controller/View).
+- **Python 3.10+ (FastAPI + Uvicorn):** Dịch vụ AI độc lập tải mô hình `google/siglip-base-patch16-256-multilingual`, tách thuộc tính tiếng Việt (`có`, `với`, `và`, `kèm`, `cùng`) bằng phép hội mờ Gödel t-norm (`min`), hỗ trợ phủ định (`không có ...`), so khớp từ vựng phân biệt có dấu/không dấu ưu tiên tiêu đề và lọc ngưỡng độ khớp kết hợp (`min_hybrid_score`, dùng chuẩn hóa z-score khử modality gap; hỗ trợ đối chiếu trực tiếp với chế độ `vision_only` và `meta_only`).
 - **Kho tệp ảnh:** Ảnh gốc lưu tại `php-app/public/storage/uploads/originals/`, ảnh thu nhỏ tại `php-app/public/storage/uploads/thumbs/`, tham chiếu đường dẫn & vector đặc trưng 768 chiều trong CSDL.
 
 ### Cấu trúc Yêu cầu / Phản hồi JSON mẫu

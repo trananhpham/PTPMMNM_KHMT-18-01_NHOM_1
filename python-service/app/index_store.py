@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 import re
 import threading
 from typing import Callable
@@ -20,6 +21,11 @@ def _strip_accents_vi(text: str) -> str:
     return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
 
 
+def _has_vietnamese_accents(text: str) -> bool:
+    """Kiểm tra chuỗi có chứa dấu tiếng Việt hoặc chữ đ/Đ hay không."""
+    return text.lower() != _strip_accents_vi(text)
+
+
 def _tokenize_vi(text: str) -> set[str]:
     return set(_WORD_RE.findall(text.lower()))
 
@@ -28,22 +34,31 @@ def _tokenize_vi_ascii(text: str) -> set[str]:
     return set(_WORD_RE.findall(_strip_accents_vi(text)))
 
 
-def _single_lexical_recall(q_tokens: set[str], doc_tokens: set[str], q_ascii: set[str], doc_ascii: set[str]) -> float:
+def _single_lexical_recall(
+    q_tokens: set[str],
+    doc_tokens: set[str],
+    q_ascii: set[str],
+    doc_ascii: set[str],
+    query_has_accents: bool = False,
+) -> float:
     exact = (len(q_tokens & doc_tokens) / len(q_tokens)) if q_tokens else 0.0
     unaccented = (len(q_ascii & doc_ascii) / len(q_ascii)) if q_ascii else 0.0
+    if query_has_accents:
+        # Khi người dùng gõ rõ dấu tiếng Việt (vd 'phở'), không cho khớp nhầm từ khác dấu ('phố')
+        return max(exact, 0.20 * unaccented)
     return max(exact, 0.94 * unaccented)
 
 
-def _clause_lexical_score(query: str, sub_clauses: list[str], meta_text: str) -> float:
-    """Tính độ phủ từ vựng đa thuộc tính (hỗ trợ cả có dấu và không dấu + Gödel t-norm min)."""
-    if not meta_text.strip():
-        return 0.0
-    doc_tokens = _tokenize_vi(meta_text)
-    doc_ascii = _tokenize_vi_ascii(meta_text)
+def _lexical_score_on_doc(query: str, sub_clauses: list[str], doc_text: str) -> float:
+    doc_tokens = _tokenize_vi(doc_text)
+    doc_ascii = _tokenize_vi_ascii(doc_text)
     if not doc_tokens and not doc_ascii:
         return 0.0
 
-    full_recall = _single_lexical_recall(_tokenize_vi(query), doc_tokens, _tokenize_vi_ascii(query), doc_ascii)
+    q_accented = _has_vietnamese_accents(query)
+    full_recall = _single_lexical_recall(
+        _tokenize_vi(query), doc_tokens, _tokenize_vi_ascii(query), doc_ascii, q_accented
+    )
 
     if len(sub_clauses) >= 2:
         clause_recalls: list[float] = []
@@ -51,13 +66,34 @@ def _clause_lexical_score(query: str, sub_clauses: list[str], meta_text: str) ->
             c_tokens = _tokenize_vi(clause)
             c_ascii = _tokenize_vi_ascii(clause)
             if c_tokens or c_ascii:
-                clause_recalls.append(_single_lexical_recall(c_tokens, doc_tokens, c_ascii, doc_ascii))
+                clause_recalls.append(
+                    _single_lexical_recall(
+                        c_tokens, doc_tokens, c_ascii, doc_ascii, _has_vietnamese_accents(clause)
+                    )
+                )
         if clause_recalls:
             min_recall = min(clause_recalls)
             mean_recall = sum(clause_recalls) / len(clause_recalls)
             return 0.25 * full_recall + 0.25 * mean_recall + 0.50 * min_recall
 
     return full_recall
+
+
+def _clause_lexical_score(query: str, sub_clauses: list[str], meta_text: str) -> float:
+    """Tính độ phủ từ vựng đa thuộc tính (phân biệt có dấu/không dấu, ưu tiên tiêu đề + Gödel t-norm min)."""
+    cleaned = meta_text.strip()
+    if not cleaned:
+        return 0.0
+
+    full_score = _lexical_score_on_doc(query, sub_clauses, cleaned)
+    # metadata_text có dạng "<tiêu đề>. <mô tả mở rộng>" -> ưu tiên ảnh khớp ngay trong tiêu đề chính
+    if ". " in cleaned:
+        title_part = cleaned.split(". ", 1)[0].strip()
+        if title_part:
+            title_score = _lexical_score_on_doc(query, sub_clauses, title_part)
+            return 0.70 * full_score + 0.30 * title_score
+
+    return full_score
 
 
 @dataclass
@@ -128,6 +164,7 @@ class VectorIndexStore:
         alpha: float = 0.65,
         min_score: float = 0.04,
         min_siglip_prob: float = 0.003,
+        min_hybrid_score: float = 0.85,
         apply_threshold: bool = True,
     ) -> tuple[int, list[dict]]:
         q_arr = np.asarray(query_vector, dtype=np.float32)
@@ -237,6 +274,7 @@ class VectorIndexStore:
             if neg_clauses and item.metadata_text:
                 neg_lex = max(_clause_lexical_score(nc, [], item.metadata_text) for nc in neg_clauses)
 
+            used_hybrid_sigmoid = False
             if mode == "vision_only":
                 total = v_score - (0.35 * max(0.0, float(neg_vision_max[idx])) if norm_negs else 0.0)
             elif mode == "meta_only":
@@ -249,13 +287,14 @@ class VectorIndexStore:
                         neg_penalty_z = 0.65 * max(0.0, float(neg_v_z[idx])) + 1.40 * neg_lex
                         combined_z -= neg_penalty_z
                     total = float(1.0 / (1.0 + np.exp(-combined_z)))
+                    used_hybrid_sigmoid = True
                 elif m_score is not None:
                     total = alpha * v_score + (1.0 - alpha) * m_score - 0.45 * neg_lex
                 else:
                     total = v_score - (0.35 * max(0.0, float(neg_vision_max[idx])) if norm_negs else 0.0)
 
             if apply_threshold:
-                # Ngưỡng lọc luôn dựa trên điểm thị giác/metadata gốc để không kéo ảnh không liên quan lên cao
+                # Ngưỡng lọc luôn dựa trên điểm thị giác/metadata gốc và điểm hybrid tổng hợp để loại ảnh không liên quan
                 if mode == "vision_only":
                     if v_score < min_score and siglip_prob < min_siglip_prob:
                         continue
@@ -265,6 +304,12 @@ class VectorIndexStore:
                 else:
                     if float(full_vision_scores[idx]) < min_score and siglip_prob < min_siglip_prob and (m_score is None or m_score < 0.45):
                         continue
+                    if used_hybrid_sigmoid:
+                        # Với bộ sưu tập rất nhỏ (vd N=2..4), z-score tối đa bị chặn trên bởi sqrt(N-1)
+                        max_possible_cap = 1.0 / (1.0 + math.exp(-0.85 * math.sqrt(max(1, len(items) - 1))))
+                        effective_hybrid_min = min(min_hybrid_score, max_possible_cap)
+                        if total < effective_hybrid_min:
+                            continue
 
             scored.append(
                 {
