@@ -13,6 +13,17 @@ final class SqlCollectionRepository implements CollectionRepositoryInterface
     {
     }
 
+    private function bindBool(\PDOStatement $stmt, string $param, bool $value): void
+    {
+        $driver = (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'pgsql') {
+            $stmt->bindValue($param, $value, PDO::PARAM_BOOL);
+        } else {
+            // MySQL 8.0 strict mode (TINYINT(1)) và SQLite dùng số nguyên 0/1 an toàn tuyệt đối
+            $stmt->bindValue($param, $value ? 1 : 0, PDO::PARAM_INT);
+        }
+    }
+
     public function all(bool $onlyPublic = false): array
     {
         $sql = $onlyPublic
@@ -20,7 +31,7 @@ final class SqlCollectionRepository implements CollectionRepositoryInterface
             : 'SELECT * FROM collections ORDER BY created_at ASC';
         $stmt = $this->pdo->prepare($sql);
         if ($onlyPublic) {
-            $stmt->bindValue(':pub', true, PDO::PARAM_BOOL);
+            $this->bindBool($stmt, ':pub', true);
         }
         $stmt->execute();
         return array_map([$this, 'normalize'], $stmt->fetchAll());
@@ -52,7 +63,7 @@ final class SqlCollectionRepository implements CollectionRepositoryInterface
         $stmt->bindValue(':name', (string) $collection['name']);
         $stmt->bindValue(':slug', (string) $collection['slug']);
         $stmt->bindValue(':description', (string) ($collection['description'] ?? ''));
-        $stmt->bindValue(':is_public', (bool) ($collection['is_public'] ?? true), PDO::PARAM_BOOL);
+        $this->bindBool($stmt, ':is_public', (bool) ($collection['is_public'] ?? true));
         $stmt->bindValue(':created_at', (string) ($collection['created_at'] ?? now_iso()));
         $stmt->execute();
         return $collection;
@@ -79,7 +90,7 @@ final class SqlCollectionRepository implements CollectionRepositoryInterface
         $stmt = $this->pdo->prepare('UPDATE collections SET ' . implode(', ', $sets) . ' WHERE id = :id');
         foreach ($params as $k => $v) {
             if ($k === 'is_public') {
-                $stmt->bindValue(":{$k}", (bool) $v, PDO::PARAM_BOOL);
+                $this->bindBool($stmt, ":{$k}", (bool) $v);
             } else {
                 $stmt->bindValue(":{$k}", $v);
             }

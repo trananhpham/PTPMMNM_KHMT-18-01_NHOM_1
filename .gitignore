@@ -22,6 +22,10 @@ php-app/public/storage/uploads/originals/*
 php-app/public/storage/uploads/thumbs/*
 !php-app/public/storage/uploads/thumbs/.gitkeep
 
+# Local SQLite database
+database/*.sqlite
+database/*.db
+
 # Local HuggingFace / Torch model caches if stored inside repo
 models_cache/
 *.bin

@@ -1,0 +1,94 @@
+name: CI — OSS Quality, PHP PDO (SQLite & MySQL 8) & Python Unit Tests
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**", "docs/**", "test/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  oss-and-php-checks:
+    name: OSS Readiness, PHP Lint & SQLite PDO Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo, pdo_sqlite, pdo_mysql, pdo_pgsql, curl, gd, mbstring, fileinfo, zip
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: PHP syntax check (php -l)
+        run: |
+          find php-app database tests -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Run 5 Sql*Repository PDO tests (SQLite in-memory)
+        run: php tests/test_sql_repositories.php
+
+      - name: Run OSS Readiness Audit
+        run: python .agents/skills/oss-dev-agent/scripts/check_oss_readiness.py .
+
+  mysql8-repository-tests:
+    name: MySQL 8.0 Real Schema & PDO Repository Tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_ci_password
+          MYSQL_DATABASE: vietnamese_image_vault
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot_ci_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo, pdo_mysql, curl, gd, mbstring, fileinfo, zip
+
+      - name: Import database/schema_mysql.sql
+        run: |
+          mysql -h 127.0.0.1 -P 3306 -u root -proot_ci_password vietnamese_image_vault < database/schema_mysql.sql
+
+      - name: Test all 5 Sql*Repository classes against MySQL 8.0
+        env:
+          DB_DRIVER: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_NAME: vietnamese_image_vault
+          DB_USER: root
+          DB_PASS: root_ci_password
+        run: php tests/test_mysql_repositories.php
+
+  python-unit-tests:
+    name: Python Index Store & AI Ranking Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install lightweight test dependencies
+        run: pip install numpy pydantic pytest
+
+      - name: Python syntax check
+        run: python -m compileall -q python-service/app
+
+      - name: Run unit tests for VectorIndexStore (accents, negation, similar)
+        run: pytest -v tests/test_unit_index_store.py

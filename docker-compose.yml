@@ -1,0 +1,77 @@
+# Docker Compose dựng trọn bộ Kho ảnh tra cứu tiếng Việt (Đề tài 21 — FIT4111)
+# Mặc định chạy MySQL 8.0 + Python SigLIP Multilingual + PHP 8.3 Web
+# Chạy: docker compose up --build
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASS:-vault_root_pass}
+      MYSQL_DATABASE: ${DB_NAME:-vietnamese_image_vault}
+      MYSQL_USER: ${DB_USER:-vault_user}
+      MYSQL_PASSWORD: ${DB_PASS:-vault_root_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema_mysql.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASS:-vault_root_pass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  python-ai:
+    build:
+      context: .
+      dockerfile: docker/python.Dockerfile
+    restart: unless-stopped
+    environment:
+      DB_DRIVER: ${DB_DRIVER:-mysql}
+      SIGLIP_MODEL_NAME: ${SIGLIP_MODEL_NAME:-google/siglip-base-patch16-256-multilingual}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token-change-me}
+      HF_HUB_DISABLE_XET: "1"
+    ports:
+      - "8001:8001"
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+      - uploads_data:/app/php-app/public/storage/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  php-web:
+    build:
+      context: .
+      dockerfile: docker/php.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      python-ai:
+        condition: service_healthy
+    environment:
+      APP_URL: http://127.0.0.1:8080
+      DB_DRIVER: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-vietnamese_image_vault}
+      DB_USER: ${DB_USER:-vault_user}
+      DB_PASS: ${DB_PASS:-vault_root_pass}
+      PYTHON_SERVICE_URL: http://python-ai:8001
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token-change-me}
+      DEMO_ADMIN_USER: ${DEMO_ADMIN_USER:-admin}
+      DEMO_ADMIN_PASS: ${DEMO_ADMIN_PASS:-admin123}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads_data:/var/www/html/php-app/public/storage/uploads
+
+volumes:
+  mysql_data:
+  hf_cache:
+  uploads_data:
