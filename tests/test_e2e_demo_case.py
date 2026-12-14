@@ -29,7 +29,7 @@ def test_services_health():
     py_data = py_res.json()
     assert py_data["status"] == "ok"
     assert "siglip" in py_data["model"].lower()
-    assert py_data["indexed_count"] >= 15
+    assert py_data["indexed_count"] >= 45
 
     php_res = requests.get(f"{PHP_URL}/health", timeout=10)
     assert php_res.status_code == 200

@@ -50,9 +50,11 @@
   <div style="margin-top:0.75rem;font-size:0.86rem;color:var(--muted);">
     Gợi ý thử nhanh:
     <a href="/?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a> ·
-    <a href="/?q=<?= urlencode('phòng máy tính') ?>">phòng máy tính</a> ·
-    <a href="/?q=<?= urlencode('bảng trắng trong lớp học') ?>">bảng trắng trong lớp học</a> ·
-    <a href="/?q=<?= urlencode('thư viện có nhiều giá sách') ?>">thư viện có nhiều giá sách</a>
+    <a href="/?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a> ·
+    <a href="/?q=<?= urlencode('phố cổ hội an có đèn lồng') ?>">phố cổ hội an có đèn lồng</a> ·
+    <a href="/?q=<?= urlencode('bát phở bò') ?>">bát phở bò</a> ·
+    <a href="/?q=<?= urlencode('bàn gỗ có laptop và cốc cà phê') ?>">bàn gỗ có laptop và cốc cà phê</a> ·
+    <a href="/?q=<?= urlencode('kính hiển vi phòng thí nghiệm') ?>">kính hiển vi phòng thí nghiệm</a>
   </div>
 </section>
 
@@ -72,7 +74,10 @@
       <?php if ($query !== ''): ?>
         Kết quả cho "<?= e($query) ?>" (<?= count($items) ?> ảnh)
       <?php else: ?>
-        Ảnh đang công bố (<?= count($items) ?> ảnh)
+        Ảnh đang công bố (hiển thị <?= count($items) ?><?= isset($totalPublishedCount) ? ' / ' . (int) $totalPublishedCount : '' ?> ảnh)
+        <?php if (isset($totalPublishedCount) && $totalPublishedCount > count($items)): ?>
+          <a class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" href="/?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => 60])) ?>">Xem tất cả (<?= (int) $totalPublishedCount ?>)</a>
+        <?php endif; ?>
       <?php endif; ?>
     </h2>
     <?php if ($searchMeta !== null): ?>

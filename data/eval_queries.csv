@@ -1,13 +1,21 @@
 query_id,query_text,attribute_count,author_group,exact_image_ids,partial_image_ids,notes
 eval-q-01,bảng trắng,1,Nhóm đối chiếu độc lập (mẫu),img-04|img-01|img-02,img-03|img-05,Truy vấn 1 thuộc tính tìm ảnh có bảng trắng
 eval-q-02,phòng máy tính,1,Nhóm đối chiếu độc lập (mẫu),img-01|img-03|img-02|img-06,img-04,Truy vấn 1 thuộc tính tìm ảnh phòng máy tính
-eval-q-03,giá sách thư viện,1,Nhóm đối chiếu độc lập (mẫu),img-07,img-08,Truy vấn 1 thuộc tính tìm thư viện nhiều giá sách
-eval-q-04,ống nghiệm hóa học,1,Nhóm đối chiếu độc lập (mẫu),img-10,,Truy vấn 1 thuộc tính tìm phòng thí nghiệm hóa học
-eval-q-05,nhà ăn sinh viên,1,Nhóm đối chiếu độc lập (mẫu),img-13,img-12,Truy vấn 1 thuộc tính tìm căng tin / nhà ăn trường
+eval-q-03,giá sách thư viện,1,Nhóm đối chiếu độc lập (mẫu),img-07|img-38,img-08,Truy vấn 1 thuộc tính tìm thư viện nhiều giá sách
+eval-q-04,ống nghiệm hóa học,1,Nhóm đối chiếu độc lập (mẫu),img-10,img-39,Truy vấn 1 thuộc tính tìm phòng thí nghiệm hóa học
+eval-q-05,nhà ăn sinh viên,1,Nhóm đối chiếu độc lập (mẫu),img-13,img-42,Truy vấn 1 thuộc tính tìm căng tin nhà ăn sinh viên
 eval-q-06,xe đạp trong sân trường,1,Nhóm đối chiếu độc lập (mẫu),img-14,img-11,Truy vấn 1 thuộc tính tìm ảnh xe đạp
-eval-q-07,phòng máy có bảng trắng,2,Nhóm đối chiếu độc lập (ca demo bảo vệ),img-01|img-02,img-03|img-04,Ca demo bắt buộc: ảnh phòng máy có bảng trắng phải đứng trước phòng máy không bảng (img-03) và phòng học chỉ có bảng trắng không máy tính (img-04)
-eval-q-08,bàn gỗ có laptop và cốc cà phê,2,Nhóm đối chiếu độc lập (mẫu),img-09,img-03|img-06,Truy vấn 2 thuộc tính: bàn gỗ + laptop + cốc cà phê
-eval-q-09,phòng học có bảng xanh và bàn ghế gỗ,2,Nhóm đối chiếu độc lập (mẫu),img-05,img-04,Truy vấn 2 thuộc tính: bảng xanh + bàn ghế gỗ
-eval-q-10,chồng sách có đèn bàn cạnh cửa sổ,2,Nhóm đối chiếu độc lập (mẫu),img-08,img-07,Truy vấn 2 thuộc tính: chồng sách + đèn bàn
-eval-q-11,hội trường có hàng ghế màu đỏ,2,Nhóm đối chiếu độc lập (mẫu),img-12,img-13,Truy vấn 2 thuộc tính: hội trường + ghế màu đỏ
-eval-q-12,sân trường có cây xanh và tượng đài,2,Nhóm đối chiếu độc lập (mẫu),img-11,img-15,Truy vấn 2 thuộc tính: sân trường + cây xanh + tượng đài
+eval-q-07,bát phở bò,1,Nhóm đối chiếu độc lập (mẫu),img-32,img-33,Truy vấn 1 thuộc tính món phở Việt Nam
+eval-q-08,con mèo đang ngủ,1,Nhóm đối chiếu độc lập (mẫu),img-44,img-45,Truy vấn 1 thuộc tính tìm ảnh mèo ngủ
+eval-q-09,kính hiển vi phòng thí nghiệm,1,Nhóm đối chiếu độc lập (mẫu),img-39,img-10,Truy vấn 1 thuộc tính tìm kính hiển vi
+eval-q-10,hoa sen màu hồng,1,Nhóm đối chiếu độc lập (mẫu),img-30,img-11,Truy vấn 1 thuộc tính tìm bông hoa sen hồng
+eval-q-11,phòng máy có bảng trắng,2,Nhóm đối chiếu độc lập (ca demo bảo vệ),img-01|img-02,img-03|img-04,Ca demo bắt buộc: ảnh phòng máy có bảng trắng phải đứng trước phòng máy không bảng (img-03) và phòng học chỉ có bảng trắng không máy tính (img-04)
+eval-q-12,bàn gỗ có laptop và cốc cà phê,2,Nhóm đối chiếu độc lập (mẫu),img-09,img-03|img-42,Truy vấn 2 thuộc tính: bàn gỗ + laptop + cốc cà phê
+eval-q-13,phòng học có bảng xanh và bàn ghế gỗ,2,Nhóm đối chiếu độc lập (mẫu),img-05,img-04,Truy vấn 2 thuộc tính: bảng xanh + bàn ghế gỗ
+eval-q-14,chồng sách có đèn bàn cạnh cửa sổ,2,Nhóm đối chiếu độc lập (mẫu),img-08,img-07,Truy vấn 2 thuộc tính: chồng sách + đèn bàn
+eval-q-15,hội trường có hàng ghế màu đỏ,2,Nhóm đối chiếu độc lập (mẫu),img-12,img-16,Truy vấn 2 thuộc tính: hội trường + ghế màu đỏ
+eval-q-16,sân trường có cây xanh và tượng đài,2,Nhóm đối chiếu độc lập (mẫu),img-11,img-23,Truy vấn 2 thuộc tính: sân trường + cây xanh + tượng đài
+eval-q-17,phố cổ hội an có đèn lồng,2,Nhóm đối chiếu độc lập (mẫu),img-27,img-26,Truy vấn 2 thuộc tính: phố cổ Hội An + đèn lồng
+eval-q-18,vịnh hạ long có núi đá và thuyền,2,Nhóm đối chiếu độc lập (mẫu),img-28,img-31,Truy vấn 2 thuộc tính: vịnh Hạ Long + thuyền trên biển
+eval-q-19,bãi biển có cát trắng và hàng dừa,2,Nhóm đối chiếu độc lập (mẫu),img-36,img-37,Truy vấn 2 thuộc tính: bãi biển cát trắng + hàng dừa
+eval-q-20,hồ hoàn kiếm có tháp rùa,2,Nhóm đối chiếu độc lập (mẫu),img-25,img-26,Truy vấn 2 thuộc tính: Hồ Hoàn Kiếm + Tháp Rùa Hà Nội
