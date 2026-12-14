@@ -4,7 +4,7 @@
     Nhập mô tả tự nhiên bằng tiếng Việt (hỗ trợ cả không dấu và phủ định <em>"không có ..."</em>) hoặc lọc theo bộ sưu tập và giấy phép tái sử dụng.
   </p>
 
-  <form method="get" action="/" class="search-form" data-loading-text="Đang gửi mô tả tiếng Việt tới dịch vụ AI SigLIP để xếp hạng ảnh..." data-status-target="search-live-status">
+  <form method="get" action="/gallery" class="search-form" data-loading-text="Đang gửi mô tả tiếng Việt tới dịch vụ AI SigLIP để xếp hạng ảnh..." data-status-target="search-live-status">
     <div class="form-group">
       <label for="search-query">Mô tả ảnh bằng tiếng Việt</label>
       <input id="search-query" type="text" name="q" value="<?= e($query) ?>" placeholder="Ví dụ: phòng máy có bảng trắng..." autocomplete="off">
@@ -49,7 +49,7 @@
     <div class="inline-actions">
       <button type="submit" class="btn btn-primary">Tìm ảnh</button>
       <?php if ($query !== '' || $activeCollection !== null || $licenseCode !== ''): ?>
-        <a href="/" class="btn btn-secondary">Xóa lọc</a>
+        <a href="/gallery" class="btn btn-secondary">Xóa lọc</a>
       <?php endif; ?>
     </div>
   </form>
@@ -58,12 +58,12 @@
 
   <div class="quick-chips">
     <span>Gợi ý thử nhanh:</span>
-    <a class="chip-link" href="/?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a>
-    <a class="chip-link" href="/?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a>
-    <a class="chip-link" href="/?q=<?= urlencode('phố cổ hội an có đèn lồng') ?>">phố cổ hội an có đèn lồng</a>
-    <a class="chip-link" href="/?q=<?= urlencode('bát phở bò') ?>">bát phở bò</a>
-    <a class="chip-link" href="/?q=<?= urlencode('bàn gỗ có laptop và cốc cà phê') ?>">bàn gỗ có laptop và cốc cà phê</a>
-    <a class="chip-link" href="/?q=<?= urlencode('kính hiển vi phòng thí nghiệm') ?>">kính hiển vi phòng thí nghiệm</a>
+    <a class="chip-link" href="/gallery?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a>
+    <a class="chip-link" href="/gallery?q=<?= urlencode('hồ hoàn kiếm hà nội') ?>">hồ hoàn kiếm hà nội</a>
+    <a class="chip-link" href="/gallery?q=<?= urlencode('phố cổ hội an có đèn lồng') ?>">phố cổ hội an có đèn lồng</a>
+    <a class="chip-link" href="/gallery?q=<?= urlencode('bát phở bò') ?>">bát phở bò</a>
+    <a class="chip-link" href="/gallery?q=<?= urlencode('bàn gỗ có laptop và cốc cà phê') ?>">bàn gỗ có laptop và cốc cà phê</a>
+    <a class="chip-link" href="/gallery?q=<?= urlencode('kính hiển vi phòng thí nghiệm') ?>">kính hiển vi phòng thí nghiệm</a>
   </div>
 </section>
 
@@ -85,7 +85,7 @@
       <?php else: ?>
         Ảnh đang công bố (hiển thị <?= count($items) ?><?= isset($totalPublishedCount) ? ' / ' . (int) $totalPublishedCount : '' ?> ảnh)
         <?php if (isset($totalPublishedCount) && $totalPublishedCount > count($items)): ?>
-          <a class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" href="/?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => 60])) ?>">Xem tất cả (<?= (int) $totalPublishedCount ?>)</a>
+          <a class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" href="/gallery?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => 60])) ?>">Xem tất cả (<?= (int) $totalPublishedCount ?>)</a>
         <?php endif; ?>
       <?php endif; ?>
     </h2>
@@ -165,17 +165,17 @@
       ?>
       <nav aria-label="Phân trang kho ảnh" style="display:flex;justify-content:center;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:1.25rem;">
         <?php if ($curPage > 1): ?>
-          <a class="btn btn-secondary btn-sm" href="/?<?= e(http_build_query($baseQuery + ['page' => $curPage - 1])) ?>">&larr; Trang trước</a>
+          <a class="btn btn-secondary btn-sm" href="/gallery?<?= e(http_build_query($baseQuery + ['page' => $curPage - 1])) ?>">&larr; Trang trước</a>
         <?php endif; ?>
         <?php for ($p = 1; $p <= $totalPages; $p++): ?>
           <a class="btn <?= $p === $curPage ? 'btn-primary' : 'btn-secondary' ?> btn-sm"
-             href="/?<?= e(http_build_query($baseQuery + ['page' => $p])) ?>"
+             href="/gallery?<?= e(http_build_query($baseQuery + ['page' => $p])) ?>"
              <?= $p === $curPage ? 'aria-current="page"' : '' ?>>
             <?= $p ?>
           </a>
         <?php endfor; ?>
         <?php if ($curPage < $totalPages): ?>
-          <a class="btn btn-secondary btn-sm" href="/?<?= e(http_build_query($baseQuery + ['page' => $curPage + 1])) ?>">Trang sau &rarr;</a>
+          <a class="btn btn-secondary btn-sm" href="/gallery?<?= e(http_build_query($baseQuery + ['page' => $curPage + 1])) ?>">Trang sau &rarr;</a>
         <?php endif; ?>
       </nav>
     <?php endif; ?>

@@ -24,7 +24,88 @@ final class GalleryController
     }
 
     /**
-     * Trang chủ: Duyệt kho ảnh + Tìm kiếm theo mô tả tiếng Việt.
+     * Trang chủ giới thiệu (/) khi người dùng truy cập trực tiếp không kèm bộ lọc;
+     * nếu có tham số tìm kiếm/lọc/phân trang (?q=, ?collection=, ?page=, ?limit=...)
+     * tự động phục vụ giao diện Kho ảnh & Tra cứu để tương thích ngược tuyệt đối.
+     */
+    public function homeOrGallery(): void
+    {
+        $hasGalleryParams = isset($_GET['q'])
+            || isset($_GET['collection'])
+            || isset($_GET['license'])
+            || isset($_GET['page'])
+            || isset($_GET['limit'])
+            || isset($_GET['sort']);
+
+        if ($hasGalleryParams) {
+            $this->index();
+            return;
+        }
+
+        $collections = $this->repos->collections->all(true);
+        $published = $this->repos->images->list(['status' => 'published'], true);
+
+        $colById = [];
+        $countByCol = [];
+        $coverByCol = [];
+        foreach ($collections as $c) {
+            $cid = (string) $c['id'];
+            $colById[$cid] = $c;
+            $countByCol[$cid] = 0;
+        }
+        foreach ($published as $img) {
+            $cid = (string) ($img['collection_id'] ?? '');
+            if (isset($countByCol[$cid])) {
+                $countByCol[$cid]++;
+                if (!isset($coverByCol[$cid])) {
+                    $coverByCol[$cid] = $img;
+                }
+            }
+        }
+
+        // Chọn tối đa 4 ảnh tiêu biểu đa chủ đề cho Hero & Preview
+        $preferredIds = ['img-01', 'img-25', 'img-27', 'img-28', 'img-07', 'img-09'];
+        $byId = [];
+        foreach ($published as $img) {
+            $byId[(string) $img['id']] = $img;
+        }
+        $heroImages = [];
+        foreach ($preferredIds as $pid) {
+            if (isset($byId[$pid])) {
+                $heroImages[] = $byId[$pid];
+            }
+            if (count($heroImages) >= 4) {
+                break;
+            }
+        }
+        if (count($heroImages) < 4) {
+            foreach ($published as $img) {
+                if (!in_array($img, $heroImages, true)) {
+                    $heroImages[] = $img;
+                }
+                if (count($heroImages) >= 4) {
+                    break;
+                }
+            }
+        }
+
+        $featuredImages = array_slice($heroImages, 0, 4);
+
+        render_view('gallery/home', [
+            'pageTitle' => 'Trang chủ giới thiệu',
+            'collections' => $collections,
+            'colById' => $colById,
+            'countByCol' => $countByCol,
+            'coverByCol' => $coverByCol,
+            'totalPublished' => count($published),
+            'totalCollections' => count($collections),
+            'heroImages' => $heroImages,
+            'featuredImages' => $featuredImages,
+        ]);
+    }
+
+    /**
+     * Trang Kho ảnh & Tra cứu (/gallery): Duyệt kho ảnh + Tìm kiếm theo mô tả tiếng Việt.
      */
     public function index(): void
     {

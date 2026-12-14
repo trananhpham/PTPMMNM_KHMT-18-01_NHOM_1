@@ -98,11 +98,19 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
 
         <a href="/" class="sidebar-link">
           <svg class="sidebar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span>Trang chủ giới thiệu</span>
+        </a>
+
+        <a href="/gallery" class="sidebar-link">
+          <svg class="sidebar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="2" y1="12" x2="22" y2="12"></line>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
           </svg>
-          <span>Trang tra cứu công khai</span>
+          <span>Kho ảnh &amp; Tra cứu</span>
         </a>
       </nav>
 
@@ -169,7 +177,8 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
         <span class="brand-badge">Đề tài 21</span>
       </a>
       <nav class="nav-links" aria-label="Điều hướng chính">
-        <a href="/" class="<?= $currentPath === '/' ? 'active' : '' ?>">Tra cứu &amp; Duyệt ảnh</a>
+        <a href="/" class="<?= ($currentPath === '/' && empty($_GET)) ? 'active' : '' ?>">Trang chủ</a>
+        <a href="/gallery" class="<?= ($currentPath === '/gallery' || ($currentPath === '/' && !empty($_GET)) || str_starts_with($currentPath, '/image/')) ? 'active' : '' ?>">Kho ảnh &amp; Tra cứu</a>
         <a href="/embed/code" class="<?= str_starts_with($currentPath, '/embed') ? 'active' : '' ?>">Nhúng thư viện</a>
         <?php if (is_admin()): ?>
           <a href="/admin/images" class="nav-admin-pill">Bảng quản trị</a>
