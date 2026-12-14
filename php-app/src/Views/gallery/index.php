@@ -1,0 +1,141 @@
+<section class="panel" aria-labelledby="search-heading">
+  <h1 id="search-heading" style="font-size:1.35rem;margin-bottom:0.35rem;">Tra cứu kho ảnh bằng mô tả tiếng Việt</h1>
+  <p style="margin-top:0;color:var(--muted);font-size:0.94rem;">
+    Nhập mô tả tự nhiên bằng tiếng Việt (ví dụ: <em>"phòng máy có bảng trắng"</em>, <em>"bảng trắng"</em>) hoặc lọc theo bộ sưu tập và giấy phép tái sử dụng.
+  </p>
+
+  <form method="get" action="/" class="search-form" data-loading-text="Đang gửi mô tả tiếng Việt tới dịch vụ AI SigLIP để xếp hạng ảnh..." data-status-target="search-live-status">
+    <div class="form-group">
+      <label for="search-query">Mô tả ảnh bằng tiếng Việt</label>
+      <input id="search-query" type="text" name="q" value="<?= e($query) ?>" placeholder="Ví dụ: phòng máy có bảng trắng..." autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label for="filter-collection">Bộ sưu tập</label>
+      <select id="filter-collection" name="collection">
+        <option value="">Tất cả bộ sưu tập</option>
+        <?php foreach ($collections as $c): ?>
+          <option value="<?= e((string) $c['slug']) ?>" <?= ($activeCollection !== null && $activeCollection['id'] === $c['id']) ? 'selected' : '' ?>>
+            <?= e((string) $c['name']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filter-license">Giấy phép</label>
+      <select id="filter-license" name="license">
+        <option value="">Tất cả giấy phép</option>
+        <?php foreach ($licenses as $code => $meta): ?>
+          <option value="<?= e($code) ?>" <?= $licenseCode === $code ? 'selected' : '' ?>><?= e($code) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="filter-limit">Số kết quả</label>
+      <input id="filter-limit" type="number" name="limit" min="1" max="60" value="<?= (int) $limit ?>">
+    </div>
+
+    <div class="inline-actions">
+      <button type="submit" class="btn btn-primary">Tìm ảnh</button>
+      <?php if ($query !== '' || $activeCollection !== null || $licenseCode !== ''): ?>
+        <a href="/" class="btn btn-secondary">Xóa lọc</a>
+      <?php endif; ?>
+    </div>
+  </form>
+
+  <div id="search-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
+
+  <div style="margin-top:0.75rem;font-size:0.86rem;color:var(--muted);">
+    Gợi ý thử nhanh:
+    <a href="/?q=<?= urlencode('phòng máy có bảng trắng') ?>">phòng máy có bảng trắng</a> ·
+    <a href="/?q=<?= urlencode('phòng máy tính') ?>">phòng máy tính</a> ·
+    <a href="/?q=<?= urlencode('bảng trắng trong lớp học') ?>">bảng trắng trong lớp học</a> ·
+    <a href="/?q=<?= urlencode('thư viện có nhiều giá sách') ?>">thư viện có nhiều giá sách</a>
+  </div>
+</section>
+
+<?php if ($searchError !== null): ?>
+  <div class="alert alert-error" role="alert">
+    <strong>Không thể tìm kiếm bằng AI lúc này:</strong> <?= e($searchError) ?>
+    <div style="margin-top:0.6rem;" class="inline-actions">
+      <a class="btn btn-primary btn-sm" href="/?<?= e(http_build_query(['q' => $query, 'collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => $limit])) ?>">Thử tìm lại</a>
+      <a class="btn btn-secondary btn-sm" href="/?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode])) ?>">Duyệt thủ công theo bộ sưu tập</a>
+    </div>
+  </div>
+<?php endif; ?>
+
+<section aria-labelledby="results-heading">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
+    <h2 id="results-heading" style="margin:0;font-size:1.12rem;">
+      <?php if ($query !== ''): ?>
+        Kết quả cho "<?= e($query) ?>" (<?= count($items) ?> ảnh)
+      <?php else: ?>
+        Ảnh đang công bố (<?= count($items) ?> ảnh)
+      <?php endif; ?>
+    </h2>
+    <?php if ($searchMeta !== null): ?>
+      <span style="font-size:0.85rem;color:var(--muted);">
+        Xếp hạng trên <?= (int) $searchMeta['total_candidates'] ?> ảnh công bố · <?= (int) $searchMeta['latency_ms'] ?> ms
+      </span>
+    <?php endif; ?>
+  </div>
+
+  <?php if (empty($items) && $searchError === null): ?>
+    <div class="panel" role="status" aria-live="polite">
+      <p style="margin:0 0 0.6rem;"><strong>Không tìm thấy ảnh phù hợp</strong> với tiêu chí hiện tại.</p>
+      <p style="margin:0;color:var(--muted);font-size:0.92rem;">
+        Bạn có thể thử diễn đạt lại câu mô tả bằng tiếng Việt rõ hơn, bỏ bộ lọc bộ sưu tập/giấy phép hoặc duyệt toàn bộ kho ảnh.
+      </p>
+    </div>
+  <?php else: ?>
+    <div class="image-grid">
+      <?php foreach ($items as $img): ?>
+        <?php
+          $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
+          $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
+          $origUrl = absolute_url((string) $img['file_path']);
+          $thumbUrl = absolute_url((string) $img['thumb_path']);
+          $detailUrl = '/image/' . urlencode((string) $img['id']);
+        ?>
+        <article class="image-card">
+          <a class="card-thumb-link" href="<?= e($detailUrl) ?>" aria-label="Xem chi tiết ảnh <?= e((string) $img['title']) ?>">
+            <img src="<?= e($thumbUrl) ?>" alt="<?= e((string) $img['title']) ?>" loading="lazy">
+          </a>
+          <div class="card-body">
+            <h3 class="card-title">
+              <a href="<?= e($detailUrl) ?>"><?= e((string) $img['title']) ?></a>
+            </h3>
+
+            <div class="inline-actions">
+              <span class="badge badge-license" title="<?= e($lic['summary']) ?>"><?= e($lic['code']) ?></span>
+              <?php if ($col !== null): ?>
+                <span class="badge"><?= e((string) $col['name']) ?></span>
+              <?php endif; ?>
+              <?php if (!empty($img['_score'])): ?>
+                <span class="badge badge-score" title="Điểm SigLIP Hybrid (Thị giác + Metadata)">
+                  Độ khớp: <?= number_format((float) $img['_score']['score'], 3) ?>
+                </span>
+              <?php endif; ?>
+            </div>
+
+            <div class="card-attribution">
+              <div><strong>Tác giả:</strong> <?= e((string) $img['author_name']) ?></div>
+              <div>
+                <strong>Giấy phép:</strong>
+                <a href="<?= e($lic['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($lic['label']) ?></a>
+              </div>
+              <div><strong>Nguồn:</strong> <?= e((string) $img['source_url']) ?></div>
+            </div>
+
+            <div class="card-actions">
+              <a class="btn btn-primary btn-sm" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
+              <a class="btn btn-secondary btn-sm" href="<?= e($detailUrl) ?>">Chi tiết &amp; ghi công</a>
+            </div>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+</section>

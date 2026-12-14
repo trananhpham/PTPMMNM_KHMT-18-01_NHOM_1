@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= e($pageTitle ?? 'Thư viện ảnh nhúng') ?></title>
+  <link rel="stylesheet" href="<?= e(absolute_url('/assets/style.css')) ?>">
+  <style>
+    body { background: #ffffff; padding: 0.75rem; }
+    .embed-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-bottom: 0.9rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
+    .embed-bar .form-group { flex: 1 1 200px; }
+  </style>
+</head>
+<body>
+  <form method="get" action="<?= e(absolute_url('/embed')) ?>" class="embed-bar" data-loading-text="Đang tra cứu ảnh trong thư viện nhúng..." data-status-target="embed-status">
+    <div class="form-group">
+      <label for="embed-q">Tìm ảnh bằng mô tả tiếng Việt</label>
+      <input id="embed-q" type="text" name="q" value="<?= e($query) ?>" placeholder="Ví dụ: phòng máy có bảng trắng">
+    </div>
+    <div class="form-group" style="max-width:210px;">
+      <label for="embed-col">Bộ sưu tập</label>
+      <select id="embed-col" name="collection">
+        <option value="">Tất cả bộ sưu tập</option>
+        <?php foreach ($collections as $c): ?>
+          <option value="<?= e((string) $c['slug']) ?>" <?= ($activeCollection !== null && $activeCollection['id'] === $c['id']) ? 'selected' : '' ?>>
+            <?= e((string) $c['name']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <input type="hidden" name="limit" value="<?= (int) $limit ?>">
+    <button type="submit" class="btn btn-primary">Tìm</button>
+    <?php if ($query !== ''): ?>
+      <a class="btn btn-secondary" href="<?= e(absolute_url('/embed' . ($activeCollection ? '?collection=' . urlencode((string) $activeCollection['slug']) : ''))) ?>">Xóa</a>
+    <?php endif; ?>
+  </form>
+
+  <div id="embed-status" class="sr-status" role="status" aria-live="polite" hidden></div>
+
+  <?php if ($searchError !== null): ?>
+    <div class="alert alert-error" role="alert"><?= e($searchError) ?></div>
+  <?php elseif (empty($items)): ?>
+    <div class="alert alert-info" role="status">Không tìm thấy ảnh phù hợp trong thư viện nhúng.</div>
+  <?php else: ?>
+    <div class="image-grid">
+      <?php foreach ($items as $img): ?>
+        <?php
+          $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
+          $origUrl = absolute_url((string) $img['file_path']);
+          $thumbUrl = absolute_url((string) $img['thumb_path']);
+          $detailUrl = absolute_url('/image/' . urlencode((string) $img['id']));
+        ?>
+        <article class="image-card">
+          <a class="card-thumb-link" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer" aria-label="Mở ảnh gốc: <?= e((string) $img['title']) ?>">
+            <img src="<?= e($thumbUrl) ?>" alt="<?= e((string) $img['title']) ?>" loading="lazy">
+          </a>
+          <div class="card-body">
+            <h3 class="card-title">
+              <a href="<?= e($detailUrl) ?>" target="_blank" rel="noopener noreferrer"><?= e((string) $img['title']) ?></a>
+            </h3>
+            <div class="card-attribution">
+              <div><strong>Tác giả:</strong> <?= e((string) $img['author_name']) ?></div>
+              <div>
+                <strong>Giấy phép:</strong>
+                <a href="<?= e($lic['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($lic['code']) ?></a>
+              </div>
+              <div><strong>Nguồn:</strong> <?= e((string) $img['source_url']) ?></div>
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-primary btn-sm" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
+              <a class="btn btn-secondary btn-sm" href="<?= e($detailUrl) ?>" target="_blank" rel="noopener noreferrer">Xem ghi công</a>
+            </div>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+
+  <script src="<?= e(absolute_url('/assets/app.js')) ?>"></script>
+</body>
+</html>

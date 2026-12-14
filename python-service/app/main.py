@@ -1,0 +1,235 @@
+"""Dịch vụ Python FastAPI: Trích xuất đặc trưng & Xếp hạng ảnh theo mô tả tiếng Việt."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+import json
+import logging
+import time
+
+from fastapi import FastAPI, HTTPException
+
+from app.config import settings
+from app.index_store import VectorIndexStore
+from app.model import SigLIPEngine
+from app.schemas import (
+    DeleteImageRequest,
+    DeleteImageResponse,
+    HealthResponse,
+    IndexImageRequest,
+    IndexImageResponse,
+    LoadVectorsRequest,
+    LoadVectorsResponse,
+    ReindexAllRequest,
+    ReindexAllResponse,
+    ReindexError,
+    ReindexResultItem,
+    SearchRequest,
+    SearchResponse,
+    SearchResultItem,
+)
+
+logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s %(message)s")
+logger = logging.getLogger("siglip-service")
+
+engine = SigLIPEngine(settings.MODEL_NAME)
+store = VectorIndexStore()
+mongo_bridge = None
+
+
+def _bootstrap_vectors_from_mongo() -> None:
+    if mongo_bridge is None:
+        return
+    try:
+        rows = mongo_bridge.load_all_embeddings()
+        img_docs = list(mongo_bridge.db["images"].find({}, {"_id": 0, "id": 1, "title": 1, "description_tags": 1}))
+        meta_by_id = {
+            str(d["id"]): ". ".join(
+                p for p in [str(d.get("title", "")).strip(), str(d.get("description_tags", "")).strip()] if p
+            )
+            for d in img_docs
+            if d.get("id")
+        }
+        loaded = 0
+        for row in rows:
+            img_id = row.get("image_id")
+            v_vec = row.get("vision_vector")
+            m_vec = row.get("meta_vector")
+            if isinstance(v_vec, str):
+                v_vec = json.loads(v_vec)
+            if isinstance(m_vec, str):
+                m_vec = json.loads(m_vec)
+            if img_id and v_vec:
+                store.upsert(img_id, v_vec, m_vec if m_vec else None, meta_by_id.get(str(img_id), ""))
+                loaded += 1
+        logger.info("Đã nạp sẵn %d vector đặc trưng từ MongoDB vào RAM.", loaded)
+    except Exception as exc:
+        logger.warning("Không thể nạp sẵn vector từ MongoDB lúc khởi động: %s", exc)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    logger.info("Đang nạp mô hình %s trên thiết bị %s...", engine.model_name, engine.device)
+    t0 = time.perf_counter()
+    engine.load()
+    logger.info("Nạp mô hình hoàn tất trong %.2fs (dim=%d).", time.perf_counter() - t0, engine.embedding_dim)
+    _bootstrap_vectors_from_mongo()
+    yield
+
+
+app = FastAPI(
+    title="Vietnamese Image Retrieval AI Service (SigLIP Multilingual)",
+    version="1.0.0",
+    description="Dịch vụ HTTP/JSON cho Đề tài 21 FIT4111 sử dụng google/siglip-base-patch16-256-multilingual.",
+    lifespan=lifespan,
+)
+
+# Chỉ gắn MongoDB dev bridge khi DB_DRIVER=mongodb
+if settings.DB_DRIVER == "mongodb" and settings.MONGODB_URI:
+    from app.mongo_bridge import MongoBridge, build_mongo_router
+
+    try:
+        mongo_bridge = MongoBridge(settings.MONGODB_URI, settings.MONGODB_DB)
+        app.include_router(build_mongo_router(mongo_bridge))
+        logger.info("MongoDB temporary dev bridge đã bật cho DB '%s'.", settings.MONGODB_DB)
+    except Exception as exc:
+        logger.error("Không thể khởi tạo MongoDB bridge: %s", exc)
+        mongo_bridge = None
+
+
+@app.get("/health", response_model=HealthResponse)
+def health():
+    return HealthResponse(
+        status="ok",
+        model=engine.model_name,
+        device=engine.device,
+        indexed_count=store.count,
+        embedding_dim=engine.embedding_dim,
+        mongo_bridge_enabled=mongo_bridge is not None,
+    )
+
+
+@app.post("/index-image", response_model=IndexImageResponse)
+def index_image(req: IndexImageRequest):
+    t0 = time.perf_counter()
+    try:
+        v_vec = engine.encode_image(req.image_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Lỗi đọc hoặc mã hóa ảnh: {exc}") from exc
+
+    m_list: list[float] = []
+    m_vec = None
+    if req.metadata_text and req.metadata_text.strip():
+        m_vec = engine.encode_text(req.metadata_text)
+        m_list = m_vec.tolist()
+
+    store.upsert(req.image_id, v_vec, m_vec, req.metadata_text)
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+
+    return IndexImageResponse(
+        status="indexed",
+        image_id=req.image_id,
+        model_name=engine.model_name,
+        embedding_dim=len(v_vec),
+        vision_vector=v_vec.tolist(),
+        meta_vector=m_list,
+        latency_ms=latency_ms,
+    )
+
+
+@app.post("/delete-image", response_model=DeleteImageResponse)
+def delete_image(req: DeleteImageRequest):
+    removed = store.remove(req.image_id)
+    return DeleteImageResponse(
+        status="removed" if removed else "not_found",
+        image_id=req.image_id,
+    )
+
+
+@app.post("/load-vectors", response_model=LoadVectorsResponse)
+def load_vectors(req: LoadVectorsRequest):
+    """Nạp nhanh vector đã lưu trong CSDL (PostgreSQL/MySQL) vào RAM mà không cần encode lại."""
+    store.clear()
+    for item in req.items:
+        store.upsert(
+            item.image_id,
+            item.vision_vector,
+            item.meta_vector if item.meta_vector else None,
+            item.metadata_text,
+        )
+    return LoadVectorsResponse(status="loaded", loaded_count=store.count)
+
+
+@app.post("/reindex-all", response_model=ReindexAllResponse)
+def reindex_all(req: ReindexAllRequest):
+    t0 = time.perf_counter()
+    store.clear()
+    results: list[ReindexResultItem] = []
+    errors: list[ReindexError] = []
+
+    for item in req.items:
+        try:
+            v_vec = engine.encode_image(item.image_path)
+            m_vec = engine.encode_text(item.metadata_text) if item.metadata_text.strip() else None
+            store.upsert(item.image_id, v_vec, m_vec, item.metadata_text)
+            results.append(
+                ReindexResultItem(
+                    image_id=item.image_id,
+                    vision_vector=v_vec.tolist(),
+                    meta_vector=m_vec.tolist() if m_vec is not None else [],
+                )
+            )
+        except Exception as exc:
+            errors.append(ReindexError(image_id=item.image_id, error=str(exc)))
+
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return ReindexAllResponse(
+        status="completed",
+        model_name=engine.model_name,
+        embedding_dim=engine.embedding_dim,
+        indexed=len(results),
+        failed=len(errors),
+        results=results,
+        errors=errors,
+        latency_ms=latency_ms,
+    )
+
+
+@app.post("/search", response_model=SearchResponse)
+def search(req: SearchRequest):
+    t0 = time.perf_counter()
+    cleaned_query = req.query.strip()
+    if not cleaned_query:
+        raise HTTPException(status_code=400, detail="Câu mô tả không được để trống.")
+
+    q_vec = engine.encode_text(cleaned_query)
+    sub_clauses = engine.decompose_vietnamese_attributes(cleaned_query)
+    sub_vecs = [engine.encode_text(c) for c in sub_clauses] if len(sub_clauses) >= 2 else None
+    min_score = req.min_score if req.min_score is not None else settings.MIN_SCORE
+
+    total_candidates, raw_results = store.search(
+        query_vector=q_vec,
+        prob_fn=engine.compute_siglip_prob,
+        query_text=cleaned_query,
+        sub_clauses=sub_clauses,
+        sub_query_vectors=sub_vecs,
+        candidate_ids=req.candidate_ids,
+        top_k=req.top_k,
+        mode=req.mode,
+        alpha=req.alpha,
+        min_score=min_score,
+        min_siglip_prob=settings.MIN_SIGLIP_PROB,
+        apply_threshold=req.apply_threshold,
+    )
+
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return SearchResponse(
+        query=cleaned_query,
+        mode=req.mode,
+        alpha=req.alpha,
+        total_candidates=total_candidates,
+        results=[SearchResultItem(**r) for r in raw_results],
+        latency_ms=latency_ms,
+    )

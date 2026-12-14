@@ -1,0 +1,36 @@
+# Environment secrets (NEVER commit real credentials!)
+.env
+.env.local
+.env.*.local
+
+# PHP dependencies & runtime
+vendor/
+php-app/vendor/
+composer.phar
+
+# Python virtual environment & caches
+.venv/
+python-service/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Local uploaded images (keep sample data tracked in data/sample_images/)
+php-app/public/storage/uploads/originals/*
+!php-app/public/storage/uploads/originals/.gitkeep
+php-app/public/storage/uploads/thumbs/*
+!php-app/public/storage/uploads/thumbs/.gitkeep
+
+# Local HuggingFace / Torch model caches if stored inside repo
+models_cache/
+*.bin
+*.safetensors
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+DE_TAI_BTL_KHMT.pdf

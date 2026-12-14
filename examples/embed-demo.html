@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ví dụ Trang Độc Lập Nhúng Thư Viện Ảnh — Đề tài 21 (FIT4111)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #f8fafc; color: #1e293b; line-height: 1.5; }
+    header { background: #0f172a; color: #fff; padding: 1.25rem 1rem; }
+    main { max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+    .box { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: end; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 0.2rem; }
+    input { padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; min-width: 240px; }
+    button { padding: 0.56rem 1rem; background: #145da0; color: #fff; border: none; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: #0e4679; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .card { border: 1px solid #cbd5e1; border-radius: 9px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+    .card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; background: #e2e8f0; }
+    .card-body { padding: 0.8rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.3rem; flex: 1; }
+    .card-actions { margin-top: auto; padding-top: 0.5rem; border-top: 1px solid #e2e8f0; }
+    .card-actions a { display: inline-block; padding: 0.35rem 0.7rem; background: #145da0; color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 0.84rem; }
+    .status { margin-top: 0.6rem; font-weight: 600; color: #0369a1; }
+    .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="max-width:1100px;margin:0 auto;">
+      <h1 style="margin:0;font-size:1.3rem;">Trang Độc Lập Minh Họa Dùng Lại Thư Viện Ảnh Nhúng</h1>
+      <p style="margin:0.25rem 0 0;opacity:0.88;font-size:0.92rem;">
+        Tệp HTML độc lập này minh họa kịch bản bàn giao chéo (Mục 5): nhập mô tả tiếng Việt, mở tệp ảnh gốc và đối chiếu tác giả, nguồn, giấy phép.
+      </p>
+    </div>
+  </header>
+
+  <main>
+    <section class="box">
+      <h2 style="margin-top:0;font-size:1.1rem;">Cách 1: Tra cứu trực tiếp qua Public JSON API (CORS)</h2>
+      <form id="api-search-form" class="controls">
+        <div>
+          <label for="base-url">Địa chỉ ứng dụng PHP</label>
+          <input id="base-url" type="url" value="http://127.0.0.1:8080" required>
+        </div>
+        <div>
+          <label for="demo-query">Câu mô tả tiếng Việt</label>
+          <input id="demo-query" type="text" value="phòng máy có bảng trắng" required>
+        </div>
+        <button type="submit">Tra cứu qua API</button>
+      </form>
+      <div id="api-status" class="status" role="status" aria-live="polite"></div>
+      <div id="api-results" class="grid"></div>
+    </section>
+
+    <section class="box">
+      <h2 style="margin-top:0;font-size:1.1rem;">Cách 2: Nhúng trực tiếp bằng Iframe (<code>/embed</code>)</h2>
+      <iframe
+        id="embed-frame"
+        src="http://127.0.0.1:8080/embed?q=ph%C3%B2ng%20m%C3%A1y%20c%C3%B3%20b%E1%BA%A3ng%20tr%E1%BA%AFng&limit=6"
+        title="Khung nhúng thư viện ảnh tiếng Việt"
+        style="width:100%;min-height:540px;border:1px solid #cbd5e1;border-radius:8px;"
+      ></iframe>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('api-search-form');
+    const baseInput = document.getElementById('base-url');
+    const queryInput = document.getElementById('demo-query');
+    const statusEl = document.getElementById('api-status');
+    const resultsEl = document.getElementById('api-results');
+    const frameEl = document.getElementById('embed-frame');
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function runSearch() {
+      const base = baseInput.value.replace(/\/+$/, '');
+      const q = queryInput.value.trim();
+      frameEl.src = `${base}/embed?q=${encodeURIComponent(q)}&limit=6`;
+      statusEl.className = 'status';
+      statusEl.textContent = 'Đang tải kết quả từ kho ảnh...';
+      resultsEl.innerHTML = '';
+
+      try {
+        const res = await fetch(`${base}/api/public/search?q=${encodeURIComponent(q)}&limit=6`);
+        const data = await res.json();
+        if (!res.ok || data.status !== 'ok') {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        statusEl.textContent = `Tìm thấy ${data.count} ảnh công bố (${data.latency_ms ?? 0} ms).`;
+        if (!data.results || data.results.length === 0) {
+          resultsEl.innerHTML = '<p>Không có ảnh phù hợp.</p>';
+          return;
+        }
+        resultsEl.innerHTML = data.results.map((item, i) => `
+          <article class="card">
+            <a href="${esc(item.original_url)}" target="_blank" rel="noopener noreferrer">
+              <img src="${esc(item.thumb_url)}" alt="${esc(item.title)}">
+            </a>
+            <div class="card-body">
+              <strong>#${i + 1}. ${esc(item.title)}</strong>
+              <div><strong>Tác giả:</strong> ${esc(item.author_name)}</div>
+              <div><strong>Giấy phép:</strong> <a href="${esc(item.license_url)}" target="_blank" rel="noopener noreferrer">${esc(item.license_code)}</a></div>
+              <div><strong>Nguồn:</strong> ${esc(item.source_url)}</div>
+              <div class="card-actions">
+                <a href="${esc(item.original_url)}" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        statusEl.className = 'status err';
+        statusEl.textContent = `Không thể kết nối ứng dụng PHP tại ${base}: ${err.message}`;
+      }
+    }
+
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      runSearch();
+    });
+    runSearch();
+  </script>
+</body>
+</html>
