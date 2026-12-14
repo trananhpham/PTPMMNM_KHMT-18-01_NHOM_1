@@ -26,7 +26,11 @@
   <div id="admin-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
 
   <form method="get" action="/admin/images" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:end;margin-top:1rem;">
-    <div class="form-group" style="min-width:200px;">
+    <div class="form-group" style="min-width:220px;flex:1 1 220px;">
+      <label for="adm-q">Tìm nhanh (mã, tên, tác giả, giấy phép)</label>
+      <input id="adm-q" type="text" name="q" value="<?= e((string) ($filters['q'] ?? '')) ?>" placeholder="Ví dụ: img-01, Hội An, CC0...">
+    </div>
+    <div class="form-group" style="min-width:190px;">
       <label for="adm-col">Lọc bộ sưu tập</label>
       <select id="adm-col" name="collection_id">
         <option value="">Tất cả</option>
@@ -37,7 +41,7 @@
         <?php endforeach; ?>
       </select>
     </div>
-    <div class="form-group" style="min-width:150px;">
+    <div class="form-group" style="min-width:140px;">
       <label for="adm-status">Trạng thái công bố</label>
       <select id="adm-status" name="status">
         <option value="">Tất cả</option>
@@ -45,7 +49,7 @@
         <option value="hidden" <?= $filters['status'] === 'hidden' ? 'selected' : '' ?>>Đã ẩn</option>
       </select>
     </div>
-    <div class="form-group" style="min-width:160px;">
+    <div class="form-group" style="min-width:150px;">
       <label for="adm-idx">Trạng thái chỉ mục AI</label>
       <select id="adm-idx" name="index_status">
         <option value="">Tất cả</option>
@@ -60,7 +64,38 @@
 </section>
 
 <section class="panel">
-  <h2 style="font-size:1.05rem;">Danh sách ảnh (<?= count($images) ?>)</h2>
+  <?php
+    $totalCount = (int) ($totalFiltered ?? count($images));
+    $curPage = (int) ($page ?? 1);
+    $maxPages = (int) ($totalPages ?? 1);
+    $curPerPage = (int) ($perPage ?? 25);
+    $admPageUrl = static function (int $targetPage) use ($filters, $curPerPage): string {
+        $params = array_filter([
+            'q' => (string) ($filters['q'] ?? ''),
+            'collection_id' => (string) ($filters['collection_id'] ?? ''),
+            'status' => (string) ($filters['status'] ?? ''),
+            'index_status' => (string) ($filters['index_status'] ?? ''),
+            'per_page' => $curPerPage !== 25 ? (string) $curPerPage : '',
+            'page' => $targetPage > 1 ? (string) $targetPage : '',
+        ], static fn ($v) => $v !== '');
+        return '/admin/images' . (empty($params) ? '' : '?' . http_build_query($params));
+    };
+  ?>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.65rem;margin-bottom:0.85rem;">
+    <h2 style="font-size:1.05rem;margin:0;">
+      Danh sách ảnh (hiển thị <?= count($images) ?> / <?= $totalCount ?> ảnh · Trang <?= $curPage ?>/<?= $maxPages ?>)
+    </h2>
+    <?php if ($maxPages > 1): ?>
+      <div class="inline-actions">
+        <?php if ($curPage > 1): ?>
+          <a class="btn btn-secondary btn-sm" href="<?= e($admPageUrl($curPage - 1)) ?>">&larr; Trang trước</a>
+        <?php endif; ?>
+        <?php if ($curPage < $maxPages): ?>
+          <a class="btn btn-secondary btn-sm" href="<?= e($admPageUrl($curPage + 1)) ?>">Trang sau &rarr;</a>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+  </div>
   <?php if (empty($images)): ?>
     <p style="color:var(--iv-muted);">Chưa có ảnh nào khớp bộ lọc.</p>
   <?php else: ?>
@@ -137,5 +172,18 @@
         </tbody>
       </table>
     </div>
+    <?php if ($maxPages > 1): ?>
+      <nav aria-label="Phân trang quản trị ảnh" style="display:flex;justify-content:center;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:1.1rem;">
+        <?php if ($curPage > 1): ?>
+          <a class="btn btn-secondary btn-sm" href="<?= e($admPageUrl(1)) ?>">&laquo; Đầu</a>
+          <a class="btn btn-secondary btn-sm" href="<?= e($admPageUrl($curPage - 1)) ?>">&larr; Trang trước</a>
+        <?php endif; ?>
+        <span class="badge">Trang <?= $curPage ?> / <?= $maxPages ?></span>
+        <?php if ($curPage < $maxPages): ?>
+          <a class="btn btn-secondary btn-sm" href="<?= e($admPageUrl($curPage + 1)) ?>">Trang sau &rarr;</a>
+          <a class="btn btn-secondary btn-sm" href="<?= e($admPageUrl($maxPages)) ?>">Cuối &raquo;</a>
+        <?php endif; ?>
+      </nav>
+    <?php endif; ?>
   <?php endif; ?>
 </section>

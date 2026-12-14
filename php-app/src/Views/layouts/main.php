@@ -27,7 +27,7 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=2">
+  <link rel="stylesheet" href="/assets/style.css?v=3">
 </head>
 <body class="app-body admin-body">
   <!-- Persistent SVG Fractal Noise Overlay (0.04 opacity) -->
@@ -205,6 +205,6 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
     </div>
   </div>
 
-  <script src="/assets/app.js"></script>
+  <script src="/assets/app.js?v=3"></script>
 </body>
 </html>

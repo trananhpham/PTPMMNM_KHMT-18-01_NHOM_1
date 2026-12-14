@@ -63,9 +63,9 @@ final class GalleryController
             }
         }
 
-        // Chọn 3 ảnh nổi bật cho Floating Organic Cards ở Hero và 6 ảnh đa chủ đề cho lưới 3 cột 4/5
-        $preferredHeroIds = ['img-01', 'img-25', 'img-27'];
-        $preferredFeaturedIds = ['img-01', 'img-07', 'img-09', 'img-25', 'img-27', 'img-28', 'img-02', 'img-10'];
+        // Chọn 4 ảnh rực rỡ đa chủ đề (2 trái, 2 phải) cho Floating Organic Cards ở Hero
+        $preferredHeroIds = ['img-01', 'img-25', 'img-07', 'img-28'];
+        $preferredFeaturedIds = ['img-01', 'img-07', 'img-09', 'img-25', 'img-27', 'img-28'];
         $byId = [];
         foreach ($published as $img) {
             $byId[(string) $img['id']] = $img;
@@ -77,32 +77,46 @@ final class GalleryController
                 $heroImages[] = $byId[$pid];
             }
         }
-        if (count($heroImages) < 3) {
+        if (count($heroImages) < 4) {
             foreach ($published as $img) {
                 if (!in_array($img, $heroImages, true)) {
                     $heroImages[] = $img;
                 }
-                if (count($heroImages) >= 3) {
+                if (count($heroImages) >= 4) {
                     break;
                 }
             }
         }
 
+        // Chọn 10 ảnh nổi bật đa dạng từ nhiều bộ sưu tập cho dải trượt ngang tự động ở mục Ảnh nổi bật
+        $preferredFeaturedIds = ['img-01', 'img-07', 'img-09', 'img-25', 'img-27', 'img-28'];
         $featuredImages = [];
+        $usedFeaturedIds = [];
         foreach ($preferredFeaturedIds as $pid) {
             if (isset($byId[$pid])) {
                 $featuredImages[] = $byId[$pid];
+                $usedFeaturedIds[$pid] = true;
             }
-            if (count($featuredImages) >= 6) {
+        }
+        // Bổ sung thêm ảnh đại diện từ các bộ sưu tập mới để dải trượt đạt 10 ảnh phong phú
+        foreach ($coverByCol as $cid => $coverImg) {
+            $fid = (string) ($coverImg['id'] ?? '');
+            if ($fid !== '' && !isset($usedFeaturedIds[$fid])) {
+                $featuredImages[] = $coverImg;
+                $usedFeaturedIds[$fid] = true;
+            }
+            if (count($featuredImages) >= 10) {
                 break;
             }
         }
-        if (count($featuredImages) < 6) {
+        if (count($featuredImages) < 10) {
             foreach ($published as $img) {
-                if (!in_array($img, $featuredImages, true)) {
+                $fid = (string) ($img['id'] ?? '');
+                if ($fid !== '' && !isset($usedFeaturedIds[$fid])) {
                     $featuredImages[] = $img;
+                    $usedFeaturedIds[$fid] = true;
                 }
-                if (count($featuredImages) >= 6) {
+                if (count($featuredImages) >= 10) {
                     break;
                 }
             }
@@ -544,18 +558,21 @@ final class GalleryController
         }
 
         $collections = $this->repos->collections->all(true);
+        $colNameById = [];
         $activeColId = null;
         foreach ($collections as $c) {
+            $colNameById[(string) $c['id']] = (string) ($c['name'] ?? '');
             if ($collectionSlug !== '' && (string) ($c['slug'] ?? '') === $collectionSlug) {
                 $activeColId = (string) $c['id'];
-                break;
             }
         }
         if ($collectionSlug !== '' && $activeColId === null) {
             json_response([
                 'status' => 'ok',
                 'query' => $query,
+                'count' => 0,
                 'suggestions' => [],
+                'related_images' => [],
             ], 200, true);
         }
 
@@ -577,6 +594,27 @@ final class GalleryController
         $queryHasAccents = ($qLower !== $qAscii);
         $needle = $queryHasAccents ? $qLower : $qAscii;
         $wordPrefixPattern = '/(?:^|[^\p{L}\p{N}])' . preg_quote($needle, '/') . '/u';
+
+        // Nhóm từ đồng nghĩa / liên quan mở rộng để gõ từ ngắn (vd: "xe", "hoa", "nhà", "ăn") luôn có ảnh liên quan phong phú
+        $relatedExpansions = [
+            'xe' => ['xe đạp', 'xe buýt', 'xe máy', 'ô tô', 'tàu hỏa', 'máy bay', 'giao thông', 'phương tiện'],
+            'o to' => ['ô tô', 'xe buýt', 'xe đạp', 'giao thông'],
+            'tau' => ['tàu hỏa', 'đường sắt', 'thuyền', 'máy bay'],
+            'thuyen' => ['thuyền', 'vịnh hạ long', 'sông', 'biển'],
+            'hoa' => ['hoa sen', 'hoa hướng dương', 'bông hoa', 'cánh bướm', 'vườn'],
+            'cay' => ['cây xanh', 'vườn thực vật', 'rừng', 'công viên', 'hoa'],
+            'nha' => ['nhà', 'tòa nhà', 'phố cổ', 'kiến trúc', 'hội trường', 'chùa'],
+            'phong' => ['phòng máy', 'phòng thí nghiệm', 'phòng học', 'phòng đọc', 'giảng đường'],
+            'sach' => ['sách', 'thư viện', 'hiệu sách', 'phòng đọc', 'sổ tay'],
+            'an' => ['phở', 'bánh mì', 'gỏi cuốn', 'ẩm thực', 'trái cây', 'cà phê'],
+            'do an' => ['phở', 'bánh mì', 'gỏi cuốn', 'ẩm thực', 'trái cây'],
+            'uong' => ['cà phê', 'đồ uống', 'trà'],
+            'thu' => ['con mèo', 'con chó', 'chim', 'bướm', 'thú cưng', 'động vật'],
+            'dong vat' => ['con mèo', 'con chó', 'chim', 'bướm', 'động vật'],
+            'bien' => ['biển', 'vịnh hạ long', 'đà nẵng', 'hoàng hôn', 'sóng'],
+            'may' => ['phòng máy', 'máy chủ', 'máy bay', 'laptop', 'robot'],
+        ];
+        $expandedNeedles = $relatedExpansions[$qAscii] ?? [];
 
         $scored = [];
         $consider = static function (string $rawText, string $type, int $basePriority) use (
@@ -601,7 +639,6 @@ final class GalleryController
             if (str_starts_with($haystack, $needle)) {
                 $rank += 25;
             }
-            // Ưu tiên cụm từ ngắn gọn, tự nhiên hơn câu quá dài
             $lenPenalty = (int) min(20, floor(mb_strlen($text, 'UTF-8') / 10));
             $rank -= $lenPenalty;
 
@@ -629,24 +666,72 @@ final class GalleryController
             }
         }
 
-        // 2. Tiêu đề ảnh công bố & các cụm ngắn trích từ tiêu đề
+        // 2. Tiêu đề ảnh công bố, cụm ngắn sạch & chấm điểm ảnh liên quan trực quan
+        $imageMatches = [];
         foreach ($publishedImages as $img) {
             $title = trim((string) ($img['title'] ?? ''));
+            $tags = trim((string) ($img['description_tags'] ?? ''));
+            $colName = $colNameById[(string) ($img['collection_id'] ?? '')] ?? '';
+
             if ($title !== '') {
-                $consider($title, 'title', 80);
-                // Tách cụm ngắn trước từ nối "với / bên / tại / có / ở / giữa" để gợi ý gọn hơn
-                $shortParts = preg_split('/\s+(?:với|bên|tại|ở|giữa|và)\s+/iu', $title) ?: [];
+                // Tách phần tiêu đề tiếng Việt chính trước dấu " — " để gợi ý từ khóa gọn, không trùng lặp
+                $cleanTitle = trim(explode(' — ', $title, 2)[0]);
+                $consider($cleanTitle, 'title', 82);
+                $shortParts = preg_split('/\s+(?:với|bên|tại|ở|giữa|và)\s+/iu', $cleanTitle) ?: [];
                 foreach ($shortParts as $sp) {
                     $sp = trim((string) $sp, " ,.;:-");
-                    if ($sp !== '' && $sp !== $title && mb_strlen($sp, 'UTF-8') >= 4) {
-                        $consider($sp, 'phrase', 85);
+                    if ($sp !== '' && $sp !== $cleanTitle && mb_strlen($sp, 'UTF-8') >= 4) {
+                        $consider($sp, 'phrase', 86);
                     }
                 }
             }
+
+            // Chấm điểm ảnh liên quan trực tiếp (tiêu đề + thẻ mô tả + tên bộ sưu tập + từ mở rộng)
+            $titleLower = mb_strtolower($title, 'UTF-8');
+            $tagsLower = mb_strtolower($tags, 'UTF-8');
+            $colLower = mb_strtolower($colName, 'UTF-8');
+
+            $titleHay = $queryHasAccents ? $titleLower : self::stripVietnameseAccents($titleLower);
+            $tagsHay = $queryHasAccents ? $tagsLower : self::stripVietnameseAccents($tagsLower);
+            $colHay = $queryHasAccents ? $colLower : self::stripVietnameseAccents($colLower);
+
+            $imgRank = 0;
+            if ($titleHay !== '' && preg_match($wordPrefixPattern, $titleHay)) {
+                $imgRank += 120;
+                if (str_starts_with($titleHay, $needle)) {
+                    $imgRank += 25;
+                }
+            }
+            if ($tagsHay !== '' && preg_match($wordPrefixPattern, $tagsHay)) {
+                $imgRank += 85;
+            }
+            if ($colHay !== '' && preg_match($wordPrefixPattern, $colHay)) {
+                $imgRank += 55;
+            }
+
+            if ($imgRank === 0 && !empty($expandedNeedles)) {
+                $fullAsciiHay = self::stripVietnameseAccents($titleLower . ' ' . $tagsLower . ' ' . $colLower);
+                foreach ($expandedNeedles as $expTerm) {
+                    $expAscii = self::stripVietnameseAccents($expTerm);
+                    if (preg_match('/(?:^|[^\p{L}\p{N}])' . preg_quote($expAscii, '/') . '/u', $fullAsciiHay)) {
+                        $imgRank = 45;
+                        break;
+                    }
+                }
+            }
+
+            if ($imgRank > 0) {
+                $imageMatches[] = [
+                    'rank' => $imgRank,
+                    'prefix' => mb_strtolower(trim(explode(' — ', $title, 2)[0]), 'UTF-8'),
+                    'img' => $img,
+                    'col_name' => $colName,
+                ];
+            }
         }
 
-        // 3. Chỉ fallback sang description_tags khi tiêu đề & mô tả mẫu chưa có gợi ý nào khớp
-        if (empty($scored)) {
+        // 3. Bổ sung gợi ý từ description_tags nếu số gợi ý còn ít (< 5)
+        if (count($scored) < 5) {
             foreach ($publishedImages as $img) {
                 $tags = trim((string) ($img['description_tags'] ?? ''));
                 if ($tags === '') {
@@ -655,8 +740,8 @@ final class GalleryController
                 $tagParts = preg_split('/[,;.|]+/u', $tags) ?: [];
                 foreach ($tagParts as $tp) {
                     $tp = trim((string) $tp);
-                    if ($tp !== '' && mb_strlen($tp, 'UTF-8') >= 4 && mb_strlen($tp, 'UTF-8') <= 60) {
-                        $consider($tp, 'tag', 50);
+                    if ($tp !== '' && mb_strlen($tp, 'UTF-8') >= 3 && mb_strlen($tp, 'UTF-8') <= 55) {
+                        $consider($tp, 'tag', 55);
                     }
                 }
             }
@@ -674,7 +759,50 @@ final class GalleryController
                 'text' => $item['text'],
                 'type' => $item['type'],
             ],
-            array_slice(array_values($scored), 0, $limit)
+            array_slice(array_values($scored), 0, min($limit, 6))
+        );
+
+        // Sắp xếp ảnh liên quan: ưu tiên khớp cao & đa dạng chủ đề (tối đa 2 ảnh mỗi nhóm tiêu đề trước khi lấy tiếp)
+        usort($imageMatches, static fn(array $a, array $b): int => $b['rank'] <=> $a['rank']);
+        $selectedImages = [];
+        $seenPrefixCount = [];
+        $deferredImages = [];
+        foreach ($imageMatches as $m) {
+            $pref = $m['prefix'];
+            $cnt = $seenPrefixCount[$pref] ?? 0;
+            if ($cnt < 2) {
+                $selectedImages[] = $m;
+                $seenPrefixCount[$pref] = $cnt + 1;
+            } else {
+                $deferredImages[] = $m;
+            }
+            if (count($selectedImages) >= 6) {
+                break;
+            }
+        }
+        if (count($selectedImages) < 6) {
+            foreach ($deferredImages as $m) {
+                $selectedImages[] = $m;
+                if (count($selectedImages) >= 6) {
+                    break;
+                }
+            }
+        }
+
+        $relatedImages = array_map(
+            static function (array $m): array {
+                $img = $m['img'];
+                $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
+                return [
+                    'id' => (string) $img['id'],
+                    'title' => (string) $img['title'],
+                    'thumb_url' => absolute_url((string) $img['thumb_path']),
+                    'detail_url' => '/image/' . urlencode((string) $img['id']),
+                    'license_code' => $lic['code'],
+                    'collection_name' => $m['col_name'],
+                ];
+            },
+            $selectedImages
         );
 
         json_response([
@@ -682,6 +810,8 @@ final class GalleryController
             'query' => $query,
             'count' => count($suggestions),
             'suggestions' => $suggestions,
+            'related_images' => $relatedImages,
+            'total_related_matches' => count($imageMatches),
         ], 200, true);
     }
 

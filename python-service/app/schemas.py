@@ -95,7 +95,7 @@ class SearchRequest(BaseModel):
         default=None,
         description="Danh sách image_id được phép tìm (ảnh đã công bố từ PHP)",
     )
-    top_k: int = Field(default=12, ge=1, le=200)
+    top_k: int = Field(default=12, ge=1, le=2000)
     mode: Literal["hybrid", "vision_only", "meta_only"] = Field(default="hybrid")
     alpha: float = Field(default=0.80, ge=0.0, le=1.0)
     min_score: float | None = Field(default=None, ge=-1.0, le=1.0)

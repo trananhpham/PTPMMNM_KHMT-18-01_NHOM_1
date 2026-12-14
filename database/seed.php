@@ -22,6 +22,20 @@ $python = new PythonClientService();
 $storage = new ImageStorageService();
 $sync = new IndexSyncService($repos, $python, $storage);
 
+// Hỗ trợ tùy chọn CLI: --csv=data/metadata_expanded.csv --img-dir=data/expanded_images --skip-reindex
+$cliCsv = '';
+$cliImgDir = '';
+$skipReindex = false;
+foreach (array_slice($argv ?? [], 1) as $arg) {
+    if (str_starts_with($arg, '--csv=')) {
+        $cliCsv = substr($arg, 6);
+    } elseif (str_starts_with($arg, '--img-dir=')) {
+        $cliImgDir = substr($arg, 10);
+    } elseif ($arg === '--skip-reindex') {
+        $skipReindex = true;
+    }
+}
+
 echo "=== Nạp dữ liệu mẫu (DB_DRIVER=" . AppConfig::dbDriver() . ") ===\n";
 
 // 1. Tạo tài khoản admin mặc định (idempotent)
@@ -40,8 +54,13 @@ if ($repos->users->findByUsername($adminUser) === null) {
     echo "[SKIP] Tài khoản quản trị '{$adminUser}' đã tồn tại.\n";
 }
 
-// 2. Đọc data/metadata.csv để nạp bộ sưu tập & ảnh
-$metaCsv = PROJECT_ROOT . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'metadata.csv';
+// 2. Đọc tệp CSV metadata để nạp bộ sưu tập & ảnh
+$metaCsv = $cliCsv !== ''
+    ? (preg_match('/^(?:[A-Za-z]:[\\\\\/]|\/)/', $cliCsv) ? $cliCsv : PROJECT_ROOT . DIRECTORY_SEPARATOR . $cliCsv)
+    : PROJECT_ROOT . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'metadata.csv';
+$imgBaseDir = $cliImgDir !== ''
+    ? (preg_match('/^(?:[A-Za-z]:[\\\\\/]|\/)/', $cliImgDir) ? $cliImgDir : PROJECT_ROOT . DIRECTORY_SEPARATOR . $cliImgDir)
+    : PROJECT_ROOT . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'sample_images';
 if (!is_file($metaCsv)) {
     fwrite(STDERR, "[LỖI] Không tìm thấy tệp {$metaCsv}\n");
     exit(1);
@@ -94,7 +113,7 @@ while (($row = fgetcsv($fh)) !== false) {
 
     $imageId = trim((string) ($rec['image_id'] ?? ''));
     $filename = trim((string) ($rec['filename'] ?? ''));
-    $srcPath = PROJECT_ROOT . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'sample_images' . DIRECTORY_SEPARATOR . $filename;
+    $srcPath = $imgBaseDir . DIRECTORY_SEPARATOR . $filename;
 
     if (!is_file($srcPath)) {
         echo "[WARN] Thiếu tệp ảnh mẫu {$srcPath}, bỏ qua {$imageId}.\n";
@@ -177,18 +196,22 @@ if (is_file($evalCsv)) {
     }
 }
 
-// 4. Đồng bộ chỉ mục toàn bộ ảnh với Python AI nếu dịch vụ đang chạy
-$health = $python->health();
-if ($health['ok']) {
-    echo "=== Đồng bộ chỉ mục SigLIP với dịch vụ Python ===\n";
-    $res = $sync->reindexAllPublished();
-    if ($res['ok']) {
-        echo "[OK] Đã lập chỉ mục {$res['indexed']} ảnh (lỗi: {$res['failed']}).\n";
-    } else {
-        echo "[WARN] Re-index thất bại: {$res['error']}\n";
-    }
+// 4. Đồng bộ chỉ mục toàn bộ ảnh với Python AI nếu dịch vụ đang chạy (trừ khi truyền --skip-reindex)
+if ($skipReindex) {
+    echo "[INFO] Bỏ qua re-index trong PHP (--skip-reindex); sẽ lập chỉ mục theo lô bằng Python.\n";
 } else {
-    echo "[INFO] Dịch vụ Python chưa chạy lúc seed ({$health['error']}). Khởi động Python rồi bấm 'Dựng lại toàn bộ chỉ mục' trong /admin/images hoặc chạy lại seed.\n";
+    $health = $python->health();
+    if ($health['ok']) {
+        echo "=== Đồng bộ chỉ mục SigLIP với dịch vụ Python ===\n";
+        $res = $sync->reindexAllPublished();
+        if ($res['ok']) {
+            echo "[OK] Đã lập chỉ mục {$res['indexed']} ảnh (lỗi: {$res['failed']}).\n";
+        } else {
+            echo "[WARN] Re-index thất bại: {$res['error']}\n";
+        }
+    } else {
+        echo "[INFO] Dịch vụ Python chưa chạy lúc seed ({$health['error']}). Khởi động Python rồi bấm 'Dựng lại toàn bộ chỉ mục' trong /admin/images hoặc chạy lại seed.\n";
+    }
 }
 
 echo "=== Hoàn tất seed (thêm mới {$seededImages} ảnh) ===\n";

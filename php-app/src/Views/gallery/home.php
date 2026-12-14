@@ -22,20 +22,34 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
 ?>
 
 <!-- ======================================================================
-     SECTION 1: HERO (100vh, Sage #ccd5ae)
+     SECTION 1: HERO (100vh, Sage #ccd5ae + Living Organic Atmosphere)
      ====================================================================== -->
 <section class="fs-hero" id="hero-top" aria-labelledby="fs-hero-heading">
+  <!-- Living Organic Background Atmosphere (soft drifting botanical glows + slow editorial rings) -->
+  <div class="fs-hero-ambient" aria-hidden="true">
+    <span class="fs-ambient-orb fs-ambient-orb-1"></span>
+    <span class="fs-ambient-orb fs-ambient-orb-2"></span>
+    <span class="fs-ambient-orb fs-ambient-orb-3"></span>
+    <svg class="fs-ambient-ring" viewBox="0 0 600 600" fill="none">
+      <circle cx="300" cy="300" r="245" stroke="currentColor" stroke-width="1" stroke-dasharray="6 10" />
+      <circle cx="300" cy="300" r="190" stroke="currentColor" stroke-width="0.75" opacity="0.55" />
+      <line x1="300" y1="20" x2="300" y2="580" stroke="currentColor" stroke-width="0.6" opacity="0.28" />
+      <line x1="20" y1="300" x2="580" y2="300" stroke="currentColor" stroke-width="0.6" opacity="0.28" />
+    </svg>
+  </div>
+
   <div class="fs-hero-stage">
-    <!-- 3 Floating Organic Cards with 3rem corners, float animation & 0.05 scroll parallax -->
+    <!-- 4 Balanced Floating Organic Cards (2 left, 2 right) with 3rem corners, float + scroll & mouse parallax -->
     <?php
       $floatConfigs = [
-        ['slot' => 'slot-1', 'speed' => '0.05', 'dir' => '-1', 'delay' => '0s'],
-        ['slot' => 'slot-2', 'speed' => '0.06', 'dir' => '1',  'delay' => '-2.2s'],
-        ['slot' => 'slot-3', 'speed' => '0.045', 'dir' => '-1', 'delay' => '-4.1s'],
+        ['slot' => 'slot-1', 'speed' => '0.05',  'dir' => '-1', 'depth' => '18',  'delay' => '0s'],
+        ['slot' => 'slot-2', 'speed' => '0.06',  'dir' => '1',  'depth' => '-22', 'delay' => '-2.1s'],
+        ['slot' => 'slot-3', 'speed' => '0.045', 'dir' => '1',  'depth' => '14',  'delay' => '-3.8s'],
+        ['slot' => 'slot-4', 'speed' => '0.055', 'dir' => '-1', 'depth' => '-16', 'delay' => '-5.2s'],
       ];
     ?>
     <div class="fs-hero-floats" aria-label="Ảnh tiêu biểu trong kho">
-      <?php foreach (array_slice($heroList, 0, 3) as $idx => $img): ?>
+      <?php foreach (array_slice($heroList, 0, 4) as $idx => $img): ?>
         <?php
           $cfg = $floatConfigs[$idx] ?? $floatConfigs[0];
           $hThumb = absolute_url((string) $img['thumb_path']);
@@ -46,6 +60,7 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
           class="fs-float-parallax fs-float-<?= e($cfg['slot']) ?>"
           data-parallax-speed="<?= e($cfg['speed']) ?>"
           data-parallax-dir="<?= e($cfg['dir']) ?>"
+          data-mouse-depth="<?= e($cfg['depth']) ?>"
         >
           <a
             href="<?= e($hDetail) ?>"
@@ -55,6 +70,7 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
           >
             <img src="<?= e($hThumb) ?>" alt="<?= e((string) $img['title']) ?>" loading="eager">
             <span class="fs-float-tag"><?= e($hLic['code']) ?></span>
+            <span class="fs-float-caption"><?= e((string) $img['title']) ?></span>
           </a>
         </div>
       <?php endforeach; ?>
@@ -64,7 +80,7 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
     <div class="fs-hero-center">
       <div class="fs-hero-eyebrow">
         <span class="fs-pulse-dot" aria-hidden="true"></span>
-        <span>FIT4111 · ĐỀ TÀI 21 · SIGLIP MULTILINGUAL AI</span>
+        <span>FIT4111 · ĐỀ TÀI 21 · <?= (int) $totalPublished ?> ẢNH · SIGLIP MULTILINGUAL AI</span>
       </div>
 
       <h1 id="fs-hero-heading" class="fs-hero-display" aria-label="Kho Ảnh AI">
@@ -75,7 +91,7 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
         TRA CỨU HÌNH ẢNH THÔNG MINH BẰNG MÔ TẢ TIẾNG VIỆT &amp; CHUẨN BẢN QUYỀN TASL
       </div>
 
-      <!-- Functional Vietnamese Search Bar (preserves live autocomplete from /api/public/suggest) -->
+      <!-- Functional Vietnamese Search Bar (preserves live visual preview + autocomplete) -->
       <form method="get" action="/gallery" class="fs-hero-search" role="search">
         <label for="hero-q" class="fs-sr-only">Nhập mô tả tiếng Việt để tìm ảnh</label>
         <div class="search-suggest-wrap fs-suggest-wrap">
@@ -84,7 +100,7 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
             type="text"
             name="q"
             class="fs-hero-input"
-            placeholder="Thử nhập: phòng máy có bảng trắng, phố cổ hội an, không có bảng..."
+            placeholder="Thử nhập: xe, phở, phòng máy có bảng trắng, vịnh hạ long..."
             autocomplete="off"
             role="combobox"
             aria-autocomplete="list"
@@ -101,10 +117,15 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
       <div class="fs-hero-chips" aria-label="Truy vấn mẫu">
         <span class="fs-chip-caption">GỢI Ý NHANH:</span>
         <a href="/gallery?q=ph%C3%B2ng+m%C3%A1y+c%C3%B3+b%E1%BA%A3ng+tr%E1%BA%AFng" class="fs-quick-chip">PHÒNG MÁY CÓ BẢNG TRẮNG</a>
-        <a href="/gallery?q=phong+may+khong+co+bang+trang" class="fs-quick-chip">KHÔNG CÓ BẢNG TRẮNG</a>
-        <a href="/gallery?q=ph%E1%BB%91+c%E1%BB%95+h%E1%BB%99i+an" class="fs-quick-chip">PHỐ CỔ HỘI AN</a>
-        <a href="/gallery?q=b%C3%A0n+g%E1%BB%97+c%C3%B3+laptop+v%C3%A0+c%E1%BB%91c+c%C3%A0+ph%C3%AA" class="fs-quick-chip">LAPTOP &amp; CÀ PHÊ</a>
+        <a href="/gallery?q=xe" class="fs-quick-chip">XE CỘ &amp; GIAO THÔNG</a>
+        <a href="/gallery?q=ph%E1%BB%9F" class="fs-quick-chip">PHỞ VIỆT NAM</a>
+        <a href="/gallery?q=v%E1%BB%8Bnh+h%E1%BA%A1+long" class="fs-quick-chip">VỊNH HẠ LONG</a>
       </div>
+
+      <a href="#featured-gallery" class="fs-scroll-cue" aria-label="Cuộn xuống xem ảnh nổi bật">
+        <span>KHÁM PHÁ ẢNH NỔI BẬT</span>
+        <span class="fs-scroll-arrow" aria-hidden="true">&darr;</span>
+      </a>
     </div>
 
     <!-- Bottom Dual-Column Editorial Metadata & Origin Labels -->
@@ -138,61 +159,105 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
       </div>
     </div>
   </div>
+
+  <!-- Live Editorial Kinetic Ticker Strip at Hero Base -->
+  <div class="fs-hero-ticker" aria-hidden="true">
+    <div class="fs-hero-ticker-track">
+      <div class="fs-hero-ticker-group">
+        <span>&#10022; <?= (int) $totalPublished ?>+ ẢNH THẬT WIKIMEDIA COMMONS</span>
+        <span>&#10022; <?= (int) $totalCollections ?> BỘ SƯU TẬP ĐA CHỦ ĐỀ</span>
+        <span>&#10022; SIGLIP MULTILINGUAL 768 CHIỀU</span>
+        <span>&#10022; HỖ TRỢ TIẾNG VIỆT KHÔNG DẤU &amp; PHỦ ĐỊNH</span>
+        <span>&#10022; GHI CÔNG CHUẨN TASL 1 CHẠM</span>
+        <span>&#10022; TÌM ẢNH TƯƠNG TỰ THỊ GIÁC</span>
+      </div>
+      <div class="fs-hero-ticker-group">
+        <span>&#10022; <?= (int) $totalPublished ?>+ ẢNH THẬT WIKIMEDIA COMMONS</span>
+        <span>&#10022; <?= (int) $totalCollections ?> BỘ SƯU TẬP ĐA CHỦ ĐỀ</span>
+        <span>&#10022; SIGLIP MULTILINGUAL 768 CHIỀU</span>
+        <span>&#10022; HỖ TRỢ TIẾNG VIỆT KHÔNG DẤU &amp; PHỦ ĐỊNH</span>
+        <span>&#10022; GHI CÔNG CHUẨN TASL 1 CHẠM</span>
+        <span>&#10022; TÌM ẢNH TƯƠNG TỰ THỊ GIÁC</span>
+      </div>
+    </div>
+  </div>
 </section>
 
 <!-- ======================================================================
-     SECTION 2: FEATURED GALLERY GRID (Olive #e9edc9, 5rem rounded top)
+     SECTION 2: FEATURED GALLERY MARQUEE (Olive #e9edc9, 5rem rounded top)
      ====================================================================== -->
 <section class="fs-section fs-section-olive" id="featured-gallery" aria-labelledby="featured-heading">
   <div class="fs-container">
-    <div class="fs-section-header fs-reveal">
+    <div class="fs-section-header fs-section-header-compact fs-reveal">
       <div class="fs-section-title-wrap">
         <div class="fs-eyebrow">TUYỂN CHỌN TỪ KHO ẢNH THẬT</div>
-        <h2 id="featured-heading" class="fs-section-display">ẢNH NỔI BẬT</h2>
+        <h2 id="featured-heading" class="fs-section-display fs-section-display-featured">ẢNH NỔI BẬT</h2>
       </div>
-      <a href="/gallery" class="fs-circle-cta" aria-label="Khám phá toàn bộ <?= (int) $totalPublished ?> ảnh trong kho">
-        <span class="fs-circle-cta-num"><?= (int) $totalPublished ?>+</span>
-        <span class="fs-circle-cta-text">XEM KHO ẢNH &rarr;</span>
-      </a>
+      <div class="fs-featured-controls">
+        <button
+          type="button"
+          class="fs-marquee-toggle"
+          id="fs-marquee-toggle"
+          aria-pressed="false"
+          aria-label="Tạm dừng hoặc tiếp tục dải ảnh chạy ngang"
+        >
+          TẠM DỪNG
+        </button>
+        <a href="/gallery" class="fs-circle-cta fs-circle-cta-sm" aria-label="Khám phá toàn bộ <?= (int) $totalPublished ?> ảnh trong kho">
+          <span class="fs-circle-cta-num"><?= (int) $totalPublished ?>+</span>
+          <span class="fs-circle-cta-text">XEM KHO ẢNH &rarr;</span>
+        </a>
+      </div>
     </div>
+  </div>
 
-    <div class="fs-editorial-grid">
-      <?php foreach ($featuredList as $img): ?>
-        <?php
-          $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
-          $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
-          $origUrl = absolute_url((string) $img['file_path']);
-          $thumbUrl = absolute_url((string) $img['thumb_path']);
-          $detailUrl = '/image/' . urlencode((string) $img['id']);
-        ?>
-        <article class="fs-product-card fs-reveal">
-          <div class="fs-card-media">
-            <img src="<?= e($thumbUrl) ?>" alt="<?= e((string) $img['title']) ?>" loading="eager">
-            <div class="fs-card-top-badges">
-              <span class="fs-pill-badge"><?= e($lic['code']) ?></span>
-              <?php if ($col !== null): ?>
-                <span class="fs-pill-badge fs-pill-badge-cream"><?= e((string) $col['name']) ?></span>
-              <?php endif; ?>
-            </div>
-            <!-- Blur-Reveal Hover Overlay + White Pill Button translating up 32px -->
-            <div class="fs-blur-overlay">
-              <a href="<?= e($detailUrl) ?>" class="fs-blur-btn">XEM CHI TIẾT</a>
-            </div>
-          </div>
+  <?php
+    $renderFeaturedCard = static function (array $img, array $colById, bool $isClone = false): string {
+        $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
+        $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
+        $origUrl = absolute_url((string) $img['file_path']);
+        $thumbUrl = absolute_url((string) $img['thumb_path']);
+        $detailUrl = '/image/' . urlencode((string) $img['id']);
+        $tabAttr = $isClone ? ' tabindex="-1"' : '';
+        $colBadge = $col !== null
+            ? '<span class="fs-pill-badge fs-pill-badge-cream">' . e((string) $col['name']) . '</span>'
+            : '';
 
-          <div class="fs-card-info">
-            <h3 class="fs-card-title">
-              <a href="<?= e($detailUrl) ?>"><?= e((string) $img['title']) ?></a>
-            </h3>
-            <div class="fs-card-tasl">
-              <span><strong>TÁC GIẢ:</strong> <?= e((string) $img['author_name']) ?></span>
-              <a href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer" class="fs-card-orig-link">
-                ẢNH GỐC &nearr;
-              </a>
-            </div>
-          </div>
-        </article>
-      <?php endforeach; ?>
+        return
+            '<article class="fs-product-card fs-marquee-card"' . ($isClone ? ' aria-hidden="true"' : '') . '>' .
+              '<div class="fs-card-media">' .
+                '<img src="' . e($thumbUrl) . '" alt="' . ($isClone ? '' : e((string) $img['title'])) . '" loading="eager">' .
+                '<div class="fs-card-top-badges">' .
+                  '<span class="fs-pill-badge">' . e($lic['code']) . '</span>' .
+                  $colBadge .
+                '</div>' .
+                '<div class="fs-blur-overlay">' .
+                  '<a href="' . e($detailUrl) . '" class="fs-blur-btn"' . $tabAttr . '>XEM CHI TIẾT</a>' .
+                '</div>' .
+              '</div>' .
+              '<div class="fs-card-info">' .
+                '<h3 class="fs-card-title"><a href="' . e($detailUrl) . '"' . $tabAttr . '>' . e((string) $img['title']) . '</a></h3>' .
+                '<div class="fs-card-tasl">' .
+                  '<span class="fs-card-author"><strong>TÁC GIẢ:</strong> ' . e((string) $img['author_name']) . '</span>' .
+                  '<a href="' . e($origUrl) . '" target="_blank" rel="noopener noreferrer" class="fs-card-orig-link"' . $tabAttr . '>ẢNH GỐC &nearr;</a>' .
+                '</div>' .
+              '</div>' .
+            '</article>';
+    };
+  ?>
+
+  <div class="fs-marquee-viewport fs-reveal" id="fs-featured-marquee" aria-label="Dải ảnh nổi bật chuyển động ngang">
+    <div class="fs-marquee-track">
+      <div class="fs-marquee-group">
+        <?php foreach ($featuredList as $img): ?>
+          <?= $renderFeaturedCard($img, $colById, false) ?>
+        <?php endforeach; ?>
+      </div>
+      <div class="fs-marquee-group" aria-hidden="true">
+        <?php foreach ($featuredList as $img): ?>
+          <?= $renderFeaturedCard($img, $colById, true) ?>
+        <?php endforeach; ?>
+      </div>
     </div>
   </div>
 </section>

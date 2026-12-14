@@ -109,6 +109,9 @@ final class AdminController
         $filterCollection = trim((string) ($_GET['collection_id'] ?? ''));
         $filterStatus = trim((string) ($_GET['status'] ?? ''));
         $filterIndex = trim((string) ($_GET['index_status'] ?? ''));
+        $filterQuery = trim((string) ($_GET['q'] ?? ''));
+        $perPage = isset($_GET['per_page']) ? max(10, min(100, (int) $_GET['per_page'])) : 25;
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
 
         $filters = [];
         if ($filterCollection !== '') {
@@ -121,7 +124,33 @@ final class AdminController
             $filters['index_status'] = $filterIndex;
         }
 
-        $images = $this->repos->images->list($filters, true);
+        $allImages = $this->repos->images->list($filters, true);
+        if ($filterQuery !== '') {
+            $needle = mb_strtolower($filterQuery, 'UTF-8');
+            $allImages = array_values(array_filter(
+                $allImages,
+                static function (array $img) use ($needle): bool {
+                    $hay = mb_strtolower(
+                        (string) ($img['id'] ?? '') . ' ' .
+                        (string) ($img['title'] ?? '') . ' ' .
+                        (string) ($img['description_tags'] ?? '') . ' ' .
+                        (string) ($img['author_name'] ?? '') . ' ' .
+                        (string) ($img['license_code'] ?? ''),
+                        'UTF-8'
+                    );
+                    return str_contains($hay, $needle);
+                }
+            ));
+        }
+
+        $totalFiltered = count($allImages);
+        $totalPages = max(1, (int) ceil($totalFiltered / $perPage));
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+        $offset = ($page - 1) * $perPage;
+        $images = array_slice($allImages, $offset, $perPage);
+
         $collections = $this->repos->collections->all(false);
         $colMap = [];
         foreach ($collections as $c) {
@@ -133,12 +162,17 @@ final class AdminController
         render_view('admin/images', [
             'pageTitle' => 'Quản lý kho ảnh & giấy phép',
             'images' => $images,
+            'totalFiltered' => $totalFiltered,
+            'page' => $page,
+            'perPage' => $perPage,
+            'totalPages' => $totalPages,
             'collections' => $collections,
             'colMap' => $colMap,
             'filters' => [
                 'collection_id' => $filterCollection,
                 'status' => $filterStatus,
                 'index_status' => $filterIndex,
+                'q' => $filterQuery,
             ],
             'aiHealth' => $aiHealth,
             'dbDriver' => AppConfig::dbDriver(),

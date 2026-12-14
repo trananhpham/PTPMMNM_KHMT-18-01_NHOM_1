@@ -14,7 +14,7 @@ $navCollections = $collections ?? [];
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/landing.css?v=2">
+  <link rel="stylesheet" href="/assets/landing.css?v=5">
 </head>
 <body class="fs-body">
   <a class="fs-skip-link" href="#main-content">Chuyển tới nội dung chính</a>
@@ -143,6 +143,6 @@ $navCollections = $collections ?? [];
     </div>
   </footer>
 
-  <script src="/assets/app.js?v=2"></script>
+  <script src="/assets/app.js?v=5"></script>
 </body>
 </html>

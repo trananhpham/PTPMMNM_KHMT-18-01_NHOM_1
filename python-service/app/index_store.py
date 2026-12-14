@@ -205,6 +205,7 @@ class VectorIndexStore:
         # Tính điểm nhánh metadata (Dense SigLIP Text + Sparse Multi-Attribute Recall)
         clauses = sub_clauses or []
         raw_meta_scores: list[float | None] = []
+        raw_lex_scores: list[float] = []
         valid_meta_vals: list[float] = []
         for item in items:
             dense_m: float | None = None
@@ -217,6 +218,7 @@ class VectorIndexStore:
                     dense_m = full_meta
 
             lex_m = _clause_lexical_score(query_text, clauses, item.metadata_text) if item.metadata_text else None
+            raw_lex_scores.append(float(lex_m) if lex_m is not None else 0.0)
             if dense_m is not None and lex_m is not None:
                 m_val = 0.35 * dense_m + 0.65 * lex_m
             elif dense_m is not None:
@@ -308,7 +310,10 @@ class VectorIndexStore:
                         # Với bộ sưu tập rất nhỏ (vd N=2..4), z-score tối đa bị chặn trên bởi sqrt(N-1)
                         max_possible_cap = 1.0 / (1.0 + math.exp(-0.85 * math.sqrt(max(1, len(items) - 1))))
                         effective_hybrid_min = min(min_hybrid_score, max_possible_cap)
-                        if total < effective_hybrid_min:
+                        # Nếu ảnh khớp trực tiếp 100% từ khóa (vd 'phòng' trên kho 510 ảnh có >120 phòng -> z-score tự nhiên thấp hơn 1.73),
+                        # vẫn giữ kết quả khi không bị phạt phủ định và điểm tổng hợp trên mức trung bình.
+                        exact_lex_keep = (raw_lex_scores[idx] >= 0.90 and neg_lex < 0.20 and total >= 0.58)
+                        if total < effective_hybrid_min and not exact_lex_keep:
                             continue
 
             scored.append(

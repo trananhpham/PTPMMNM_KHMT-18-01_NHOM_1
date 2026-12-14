@@ -367,30 +367,74 @@
       activeIndex = idx;
     }
 
-    function renderSuggestions(suggestions, queryText) {
+    function renderSuggestions(suggestions, relatedImages, totalRelated, queryText) {
       items = suggestions || [];
+      var relImgs = relatedImages || [];
       activeIndex = -1;
-      if (!items.length) {
+      if (!items.length && !relImgs.length) {
         closeList();
         return;
       }
       var kindLabels = {
         query: 'Gợi ý chuẩn',
         phrase: 'Cụm liên quan',
-        title: 'Tiêu đề ảnh',
+        title: 'Chủ đề ảnh',
         tag: 'Mô tả'
       };
-      listEl.innerHTML = items
-        .map(function (item, idx) {
-          var lbl = kindLabels[item.type] || 'Liên quan';
-          return (
-            '<button type="button" class="search-suggest-item" role="option" aria-selected="false" data-idx="' + idx + '">' +
-              '<span>' + highlightMatch(item.text, queryText) + '</span>' +
-              '<span class="search-suggest-kind">' + escapeHtml(lbl) + '</span>' +
-            '</button>'
-          );
-        })
-        .join('');
+
+      var htmlParts = [];
+
+      // 1. Lưới ảnh liên quan hiển thị ngay khi gõ từ khóa
+      if (relImgs.length) {
+        var totalBadge = totalRelated > relImgs.length
+          ? ' (' + totalRelated + ' ảnh liên quan)'
+          : ' (' + relImgs.length + ' ảnh)';
+        var imgCards = relImgs
+          .map(function (img) {
+            return (
+              '<a class="suggest-img-card" href="' + escapeHtml(img.detail_url) + '">' +
+                '<div class="suggest-img-thumb">' +
+                  '<img src="' + escapeHtml(img.thumb_url) + '" alt="' + escapeHtml(img.title) + '" loading="eager">' +
+                  '<span class="suggest-img-lic">' + escapeHtml(img.license_code || '') + '</span>' +
+                '</div>' +
+                '<div class="suggest-img-title">' + escapeHtml(img.title) + '</div>' +
+              '</a>'
+            );
+          })
+          .join('');
+        htmlParts.push(
+          '<div class="suggest-images-section">' +
+            '<div class="suggest-section-head">' +
+              '<span>Ảnh liên quan cho "' + escapeHtml(queryText) + '"' + totalBadge + '</span>' +
+              '<a class="suggest-view-all" href="/gallery?q=' + encodeURIComponent(queryText) + '">Xem tất cả &rarr;</a>' +
+            '</div>' +
+            '<div class="suggest-images-grid">' + imgCards + '</div>' +
+          '</div>'
+        );
+      }
+
+      // 2. Danh sách cụm từ khóa gợi ý bấm để lọc nhanh
+      if (items.length) {
+        var kwRows = items
+          .map(function (item, idx) {
+            var lbl = kindLabels[item.type] || 'Liên quan';
+            return (
+              '<button type="button" class="search-suggest-item" role="option" aria-selected="false" data-idx="' + idx + '">' +
+                '<span>' + highlightMatch(item.text, queryText) + '</span>' +
+                '<span class="search-suggest-kind">' + escapeHtml(lbl) + '</span>' +
+              '</button>'
+            );
+          })
+          .join('');
+        htmlParts.push(
+          '<div class="suggest-keywords-section">' +
+            '<div class="suggest-section-head"><span>Gợi ý từ khóa liên quan</span></div>' +
+            kwRows +
+          '</div>'
+        );
+      }
+
+      listEl.innerHTML = htmlParts.join('');
       listEl.hidden = false;
       input.setAttribute('aria-expanded', 'true');
 
@@ -420,7 +464,7 @@
 
         var params = new URLSearchParams();
         params.set('q', q);
-        params.set('limit', '8');
+        params.set('limit', '6');
         if (isGalleryInput) {
           var f = getGalleryFilterParams();
           if (f.collection) params.set('collection', f.collection);
@@ -433,7 +477,12 @@
           .then(function (r) { return r.json(); })
           .then(function (data) {
             if (data && data.status === 'ok' && input.value.trim() === q) {
-              renderSuggestions(data.suggestions || [], q);
+              renderSuggestions(
+                data.suggestions || [],
+                data.related_images || [],
+                data.total_related_matches || 0,
+                q
+              );
             }
           })
           .catch(function (err) {
@@ -538,8 +587,11 @@
   }
 
   var parallaxEls = document.querySelectorAll('.fs-float-parallax[data-parallax-speed]');
+  var fsHero = document.getElementById('hero-top');
   var fsHeader = document.getElementById('fs-header');
   var fsFooter = document.getElementById('site-footer');
+  var mouseNX = 0;
+  var mouseNY = 0;
 
   if ((parallaxEls.length && !prefersReducedMotion) || fsHeader || revealEls.length) {
     var scrollTicking = false;
@@ -555,8 +607,10 @@
         parallaxEls.forEach(function (el) {
           var speed = parseFloat(el.getAttribute('data-parallax-speed')) || 0.05;
           var dir = parseFloat(el.getAttribute('data-parallax-dir')) || 1;
-          var offset = Math.round(scrollY * speed * dir * 100) / 100;
-          el.style.transform = 'translate3d(0, ' + offset + 'px, 0)';
+          var depth = parseFloat(el.getAttribute('data-mouse-depth')) || 0;
+          var offsetY = Math.round((scrollY * speed * dir + mouseNY * depth) * 100) / 100;
+          var offsetX = Math.round(mouseNX * depth * 100) / 100;
+          el.style.transform = 'translate3d(' + offsetX + 'px, ' + offsetY + 'px, 0)';
         });
       } else if (parallaxEls.length) {
         parallaxEls.forEach(function (el) { el.style.transform = ''; });
@@ -571,17 +625,59 @@
       }
     }
 
-    window.addEventListener(
-      'scroll',
-      function () {
-        if (!scrollTicking) {
-          scrollTicking = true;
-          window.requestAnimationFrame(updateLandingScroll);
-        }
-      },
-      { passive: true }
-    );
-    window.addEventListener('resize', updateLandingScroll, { passive: true });
+    function requestMotionUpdate() {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        window.requestAnimationFrame(updateLandingScroll);
+      }
+    }
+
+    window.addEventListener('scroll', requestMotionUpdate, { passive: true });
+    window.addEventListener('resize', requestMotionUpdate, { passive: true });
+
+    if (fsHero && parallaxEls.length && !prefersReducedMotion) {
+      fsHero.addEventListener('mousemove', function (ev) {
+        if (window.innerWidth <= 860) return;
+        var rect = fsHero.getBoundingClientRect();
+        mouseNX = ((ev.clientX - rect.left) / Math.max(rect.width, 1)) - 0.5;
+        mouseNY = ((ev.clientY - rect.top) / Math.max(rect.height, 1)) - 0.5;
+        requestMotionUpdate();
+      }, { passive: true });
+      fsHero.addEventListener('mouseleave', function () {
+        mouseNX = 0;
+        mouseNY = 0;
+        requestMotionUpdate();
+      });
+    }
     updateLandingScroll();
+  }
+
+  // Luân phiên gợi ý mẫu sống động trong ô tìm kiếm Trang chủ khi chưa nhập chữ
+  var heroInput = document.getElementById('hero-q');
+  if (heroInput && !prefersReducedMotion) {
+    var heroPlaceholders = [
+      'Thử nhập: xe, xe buýt, xe đạp, ô tô điện...',
+      'Thử nhập: phòng máy có bảng trắng...',
+      'Thử nhập: tô phở bò nóng hổi, bánh mì Việt Nam...',
+      'Thử nhập: vịnh hạ long, phố cổ hội an, đà nẵng...',
+      'Thử nhập: chú mèo mắt xanh, thác nước rừng xanh...'
+    ];
+    var phIdx = 0;
+    setInterval(function () {
+      if (document.activeElement === heroInput || heroInput.value.trim() !== '') return;
+      phIdx = (phIdx + 1) % heroPlaceholders.length;
+      heroInput.setAttribute('placeholder', heroPlaceholders[phIdx]);
+    }, 3400);
+  }
+
+  // Nút Tạm dừng / Tiếp tục cho dải ảnh nổi bật chạy ngang tự động
+  var marqueeViewport = document.getElementById('fs-featured-marquee');
+  var marqueeToggle = document.getElementById('fs-marquee-toggle');
+  if (marqueeViewport && marqueeToggle) {
+    marqueeToggle.addEventListener('click', function () {
+      var paused = marqueeViewport.classList.toggle('is-paused');
+      marqueeToggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      marqueeToggle.textContent = paused ? 'CHẠY TIẾP' : 'TẠM DỪNG';
+    });
   }
 })();

@@ -22,6 +22,10 @@ php-app/public/storage/uploads/originals/*
 php-app/public/storage/uploads/thumbs/*
 !php-app/public/storage/uploads/thumbs/.gitkeep
 
+# Expanded 500+ Wikimedia dataset binaries (reproducible via scripts/expand_wikimedia_500.py)
+data/expanded_images/*
+!data/expanded_images/.gitkeep
+
 # Local SQLite database
 database/*.sqlite
 database/*.db

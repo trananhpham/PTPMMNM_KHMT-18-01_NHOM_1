@@ -69,7 +69,7 @@ final class EvalController
                 $res = $this->python->search(
                     (string) $q['query_text'],
                     $candidateIds,
-                    max(20, count($candidateIds)),
+                    min(200, max(20, count($candidateIds))),
                     $mode,
                     AppConfig::hybridAlpha(),
                     false
