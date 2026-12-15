@@ -16,15 +16,11 @@ python-service/.venv/
 .pytest_cache/
 .mypy_cache/
 
-# Local uploaded images (keep sample data tracked in data/sample_images/)
+# Local uploaded images (keep sample data tracked in data/sample_images/ and data/expanded_images/)
 php-app/public/storage/uploads/originals/*
 !php-app/public/storage/uploads/originals/.gitkeep
 php-app/public/storage/uploads/thumbs/*
 !php-app/public/storage/uploads/thumbs/.gitkeep
-
-# Expanded 500+ Wikimedia dataset binaries (reproducible via scripts/expand_wikimedia_500.py)
-data/expanded_images/*
-!data/expanded_images/.gitkeep
 
 # Local SQLite database
 database/*.sqlite
