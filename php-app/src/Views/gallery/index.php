@@ -51,11 +51,48 @@
 
     <div class="inline-actions">
       <button type="submit" class="btn btn-primary">Tìm ảnh</button>
+      <button type="button" id="reverse-search-toggle" class="btn btn-accent" aria-expanded="false" aria-controls="reverse-search-panel">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        Tìm bằng ảnh
+      </button>
       <?php if ($query !== '' || $activeCollection !== null || $licenseCode !== ''): ?>
         <a href="/gallery" class="btn btn-secondary">Xóa lọc</a>
       <?php endif; ?>
     </div>
   </form>
+
+  <!-- Phase A: Reverse Image Search Dropzone -->
+  <div id="reverse-search-panel" class="reverse-search-panel" hidden>
+    <div id="reverse-dropzone" class="reverse-dropzone" tabindex="0" role="button" aria-label="Kéo thả ảnh vào đây hoặc bấm để chọn tệp ảnh tìm kiếm">
+      <input id="reverse-image-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <div class="reverse-dropzone-copy">
+        <div class="reverse-drop-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </div>
+        <div>
+          <strong>Tìm kiếm ngược bằng hình ảnh (SigLIP Visual Search)</strong>
+          <div style="font-size:0.84rem;color:var(--iv-muted);margin-top:0.15rem;">
+            Kéo thả tệp ảnh vào đây hoặc bấm để chọn ảnh (JPEG, PNG, WebP · tối đa 5 MB) — hệ thống sẽ tìm các ảnh tương đồng thị giác nhất trong kho.
+          </div>
+        </div>
+      </div>
+      <div id="reverse-preview-row" class="reverse-preview-row" hidden>
+        <img id="reverse-preview-img" src="" alt="Ảnh vừa tải lên để tìm kiếm">
+        <div class="reverse-preview-meta">
+          <strong id="reverse-preview-name"></strong>
+          <div id="reverse-preview-status" style="font-size:0.83rem;color:var(--iv-muted);"></div>
+        </div>
+        <button type="button" id="reverse-reset-btn" class="btn btn-secondary btn-sm">Quay lại kho ảnh</button>
+      </div>
+    </div>
+  </div>
 
   <div id="search-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
 
@@ -116,11 +153,39 @@
           $origUrl = absolute_url((string) $img['file_path']);
           $thumbUrl = absolute_url((string) $img['thumb_path']);
           $detailUrl = '/image/' . urlencode((string) $img['id']);
+          $cardPayload = json_encode([
+              'id' => (string) $img['id'],
+              'title' => (string) $img['title'],
+              'author_name' => (string) $img['author_name'],
+              'source_url' => (string) $img['source_url'],
+              'license_code' => $lic['code'],
+              'license_label' => $lic['label'],
+              'license_url' => $lic['url'],
+              'thumb_url' => $thumbUrl,
+              'original_url' => $origUrl,
+              'detail_url' => $detailUrl,
+          ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
         ?>
         <article class="image-card">
-          <a class="card-thumb-link" href="<?= e($detailUrl) ?>" aria-label="Xem chi tiết ảnh <?= e((string) $img['title']) ?>">
-            <img src="<?= e($thumbUrl) ?>" alt="<?= e((string) $img['title']) ?>" loading="lazy">
-          </a>
+          <div class="card-thumb-wrap">
+            <a class="card-thumb-link" href="<?= e($detailUrl) ?>" aria-label="Xem chi tiết ảnh <?= e((string) $img['title']) ?>">
+              <img src="<?= e($thumbUrl) ?>" alt="<?= e((string) $img['title']) ?>" loading="lazy">
+            </a>
+            <button
+              type="button"
+              class="card-zoom-btn"
+              data-lightbox-item="<?= e($cardPayload) ?>"
+              title="Phóng to xem toàn màn hình"
+              aria-label="Phóng to ảnh <?= e((string) $img['title']) ?>"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
           <div class="card-body">
             <h3 class="card-title">
               <a href="<?= e($detailUrl) ?>"><?= e((string) $img['title']) ?></a>
@@ -145,6 +210,7 @@
             <div class="card-actions">
               <a class="btn btn-primary btn-sm" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
               <a class="btn btn-secondary btn-sm" href="<?= e($detailUrl) ?>">Chi tiết &amp; ghi công</a>
+              <button type="button" class="btn btn-secondary btn-sm btn-save-tasl" data-save-tasl="<?= e($cardPayload) ?>" data-image-id="<?= e((string) $img['id']) ?>">+ Lưu ghi công</button>
             </div>
           </div>
         </article>

@@ -31,6 +31,20 @@ $returnTo = (string) ($_GET['return_to'] ?? '');
         <label for="image_file">Tệp ảnh (JPEG, PNG, WebP — tối đa <?= e((string) $maxMb) ?> MB) *</label>
         <input id="image_file" type="file" name="image_file" accept="image/jpeg,image/png,image/webp" required>
       </div>
+
+      <!-- Phase A: AI Zero-Shot Auto-Tagging & Collection Suggestion -->
+      <div id="ai-autotag-box" class="ai-autotag-box" hidden>
+        <img id="ai-autotag-preview" src="" alt="Xem trước ảnh tải lên">
+        <div class="ai-autotag-body">
+          <div class="inline-actions">
+            <button type="button" id="btn-ai-suggest-tags" class="btn btn-accent btn-sm" data-csrf="<?= e(csrf_token()) ?>">
+              AI gợi ý Bộ sưu tập &amp; Từ khóa (SigLIP)
+            </button>
+            <span id="ai-autotag-status" style="font-size:0.83rem;color:var(--iv-muted);"></span>
+          </div>
+          <div id="ai-tag-chips" class="quick-chips" style="margin-top:0.55rem;" hidden></div>
+        </div>
+      </div>
     <?php endif; ?>
 
     <div class="form-group">

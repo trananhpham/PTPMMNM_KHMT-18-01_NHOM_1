@@ -137,3 +137,43 @@ class SimilarResponse(BaseModel):
     total_candidates: int
     results: list[SearchResultItem]
     latency_ms: int
+
+
+class SearchByImageRequest(BaseModel):
+    image_base64: str = Field(..., min_length=16, description="Dữ liệu ảnh đầu vào mã hóa Base64")
+    candidate_ids: list[str] | None = Field(default=None)
+    top_k: int = Field(default=12, ge=1, le=60)
+
+
+class SearchByImageResponse(BaseModel):
+    total_candidates: int
+    results: list[SearchResultItem]
+    latency_ms: int
+
+
+class CollectionCandidate(BaseModel):
+    id: str
+    name: str
+    description: str = ""
+
+
+class SuggestTagsRequest(BaseModel):
+    image_base64: str = Field(..., min_length=16, description="Dữ liệu ảnh tải lên mã hóa Base64")
+    collections: list[CollectionCandidate] = Field(default_factory=list)
+    candidate_tags: list[str] = Field(default_factory=list)
+    top_k_tags: int = Field(default=8, ge=1, le=15)
+
+
+class CollectionScoreItem(BaseModel):
+    id: str
+    name: str
+    score: float
+
+
+class SuggestTagsResponse(BaseModel):
+    best_collection_id: str | None = None
+    best_collection_name: str | None = None
+    collection_scores: list[CollectionScoreItem] = Field(default_factory=list)
+    suggested_tags: list[str] = Field(default_factory=list)
+    similar_image_ids: list[str] = Field(default_factory=list)
+    latency_ms: int

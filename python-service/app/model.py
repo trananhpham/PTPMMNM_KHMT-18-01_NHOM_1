@@ -8,6 +8,7 @@ Lưu ý kỹ thuật quan trọng theo tài liệu huấn luyện SigLIP:
 
 from __future__ import annotations
 
+import io
 import math
 from pathlib import Path
 import re
@@ -96,6 +97,40 @@ class SigLIPEngine:
         vec = feats[0].detach().cpu().numpy().astype(np.float32)
         self.embedding_dim = int(vec.shape[0])
         return vec
+
+    @torch.inference_mode()
+    def encode_image_bytes(self, raw_bytes: bytes) -> np.ndarray:
+        """Mã hóa trực tiếp ảnh từ bytes trong RAM (dùng cho Reverse Image Search & Auto-Tagging)."""
+        self._ensure_loaded()
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            rgb_img = img.convert("RGB")
+            inputs = self.processor(images=rgb_img, return_tensors="pt")
+        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+        outputs = self.model.get_image_features(**inputs)
+        feats = _extract_feature_tensor(outputs)
+        feats = feats / feats.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+        vec = feats[0].detach().cpu().numpy().astype(np.float32)
+        self.embedding_dim = int(vec.shape[0])
+        return vec
+
+    @torch.inference_mode()
+    def encode_texts_batch(self, texts: list[str]) -> np.ndarray:
+        """Mã hóa một danh sách nhãn/từ khóa theo lô (dùng cho zero-shot Auto-Tagging)."""
+        self._ensure_loaded()
+        cleaned = [" ".join(t.strip().split()) for t in texts]
+        if not cleaned:
+            return np.zeros((0, self.embedding_dim), dtype=np.float32)
+        inputs = self.processor(
+            text=cleaned,
+            padding="max_length",
+            truncation=True,
+            return_tensors="pt",
+        )
+        inputs = {k: v.to(self.device) for k, v in inputs.items()}
+        outputs = self.model.get_text_features(**inputs)
+        feats = _extract_feature_tensor(outputs)
+        feats = feats / feats.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+        return feats.detach().cpu().numpy().astype(np.float32)
 
     @torch.inference_mode()
     def encode_text(self, text: str) -> np.ndarray:

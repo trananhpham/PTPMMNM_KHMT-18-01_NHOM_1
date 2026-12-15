@@ -376,3 +376,46 @@ class VectorIndexStore:
 
         scored.sort(key=lambda x: x["score"], reverse=True)
         return len(items), scored[:top_k]
+
+    def find_similar_by_vector(
+        self,
+        query_vector: np.ndarray | list[float],
+        prob_fn: Callable[[float], float],
+        candidate_ids: list[str] | None = None,
+        top_k: int = 12,
+    ) -> tuple[int, list[dict]]:
+        """Tìm các ảnh giống nhất trong kho bằng vector ảnh tải lên (Reverse Image Search)."""
+        q_arr = np.asarray(query_vector, dtype=np.float32)
+        q_norm = np.linalg.norm(q_arr)
+        if q_norm > 0:
+            q_arr = q_arr / q_norm
+
+        with self._lock:
+            if candidate_ids is not None:
+                allowed = set(candidate_ids)
+                items = [rec for img_id, rec in self._records.items() if img_id in allowed]
+            else:
+                items = list(self._records.values())
+
+        if not items:
+            return 0, []
+
+        vision_matrix = np.stack([item.vision_vector for item in items], axis=0)
+        sims = vision_matrix @ q_arr
+
+        scored: list[dict] = []
+        for idx, item in enumerate(items):
+            sim = float(sims[idx])
+            scored.append(
+                {
+                    "image_id": item.image_id,
+                    "score": round(sim, 6),
+                    "vision_score": round(sim, 6),
+                    "meta_score": None,
+                    "siglip_prob": round(float(prob_fn(sim)), 6),
+                    "metadata_text": item.metadata_text,
+                }
+            )
+
+        scored.sort(key=lambda x: x["score"], reverse=True)
+        return len(items), scored[:top_k]

@@ -815,6 +815,165 @@ final class GalleryController
         ], 200, true);
     }
 
+    /**
+     * API công khai (POST /api/public/search-by-image): Tìm kiếm ngược bằng tệp ảnh tải lên.
+     */
+    public function apiPublicSearchByImage(): void
+    {
+        if (strtoupper($_SERVER['REQUEST_METHOD'] ?? 'POST') === 'OPTIONS') {
+            json_response(['status' => 'ok'], 200, true);
+        }
+
+        $rl = $this->limiter->hit(
+            'api_search_image',
+            RateLimiterService::clientIp(),
+            AppConfig::rateLimitSearchMax(),
+            AppConfig::rateLimitSearchWindow()
+        );
+        header('X-RateLimit-Remaining: ' . $rl['remaining']);
+        if (!$rl['allowed']) {
+            header('Retry-After: ' . $rl['retry_after']);
+            json_response([
+                'status' => 'error',
+                'error' => "Bạn đã gửi quá nhiều yêu cầu tìm kiếm. Vui lòng thử lại sau {$rl['retry_after']} giây.",
+            ], 429, true);
+        }
+
+        $file = $_FILES['image_file'] ?? null;
+        if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            json_response([
+                'status' => 'error',
+                'error' => 'Vui lòng chọn một tệp ảnh hợp lệ (JPEG, PNG hoặc WebP) để tìm kiếm.',
+            ], 422, true);
+        }
+
+        $tmpPath = (string) ($file['tmp_name'] ?? '');
+        $size = (int) ($file['size'] ?? 0);
+        if ($tmpPath === '' || !is_file($tmpPath) || $size <= 0) {
+            json_response(['status' => 'error', 'error' => 'Tệp ảnh tải lên rỗng hoặc không tồn tại.'], 422, true);
+        }
+        $maxBytes = min(5 * 1024 * 1024, AppConfig::uploadMaxBytes());
+        if ($size > $maxBytes) {
+            json_response(['status' => 'error', 'error' => 'Ảnh tìm kiếm vượt quá giới hạn 5 MB.'], 413, true);
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $realMime = (string) $finfo->file($tmpPath);
+        if (!in_array($realMime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            json_response([
+                'status' => 'error',
+                'error' => "Định dạng tệp không hợp lệ ({$realMime}). Chỉ hỗ trợ JPEG, PNG hoặc WebP.",
+            ], 422, true);
+        }
+        if (@getimagesize($tmpPath) === false) {
+            json_response(['status' => 'error', 'error' => 'Tệp tải lên không phải là ảnh hợp lệ hoặc đã bị hỏng.'], 422, true);
+        }
+
+        $collectionSlug = trim((string) ($_POST['collection'] ?? $_GET['collection'] ?? ''));
+        $licenseCode = trim((string) ($_POST['license'] ?? $_GET['license'] ?? ''));
+        $limit = isset($_POST['limit']) ? max(1, min(36, (int) $_POST['limit'])) : (isset($_GET['limit']) ? max(1, min(36, (int) $_GET['limit'])) : 12);
+
+        $collections = $this->repos->collections->all(true);
+        $colById = [];
+        $activeColId = null;
+        foreach ($collections as $c) {
+            $colById[(string) $c['id']] = $c;
+            if ($collectionSlug !== '' && (string) ($c['slug'] ?? '') === $collectionSlug) {
+                $activeColId = (string) $c['id'];
+            }
+        }
+        if ($collectionSlug !== '' && $activeColId === null) {
+            json_response([
+                'status' => 'ok',
+                'mode' => 'reverse_image',
+                'count' => 0,
+                'latency_ms' => 0,
+                'results' => [],
+            ], 200, true);
+        }
+
+        $filters = ['status' => 'published'];
+        if ($activeColId !== null) {
+            $filters['collection_id'] = $activeColId;
+        }
+        if ($licenseCode !== '') {
+            $filters['license_code'] = $licenseCode;
+        }
+
+        $publishedImages = $this->repos->images->list($filters, true);
+        if (empty($publishedImages)) {
+            json_response([
+                'status' => 'ok',
+                'mode' => 'reverse_image',
+                'count' => 0,
+                'latency_ms' => 0,
+                'results' => [],
+            ], 200, true);
+        }
+
+        $byId = [];
+        $candidateIds = [];
+        foreach ($publishedImages as $img) {
+            $id = (string) $img['id'];
+            $byId[$id] = $img;
+            $candidateIds[] = $id;
+        }
+
+        $rawBytes = @file_get_contents($tmpPath);
+        if ($rawBytes === false || $rawBytes === '') {
+            json_response(['status' => 'error', 'error' => 'Không thể đọc dữ liệu ảnh tải lên.'], 422, true);
+        }
+
+        $this->sync->ensurePythonVectorsLoaded();
+        $res = $this->python->searchByImage(base64_encode($rawBytes), $candidateIds, $limit);
+        if (!$res['ok'] || !is_array($res['data'])) {
+            $code = ($res['status'] >= 400 && $res['status'] < 600) ? $res['status'] : 503;
+            json_response([
+                'status' => 'error',
+                'error' => (string) ($res['error'] ?? 'Dịch vụ AI tạm thời không phản hồi.'),
+            ], $code, true);
+        }
+
+        $enriched = [];
+        foreach (($res['data']['results'] ?? []) as $hit) {
+            $imgId = (string) ($hit['image_id'] ?? '');
+            if (!isset($byId[$imgId])) {
+                continue;
+            }
+            $img = $byId[$imgId];
+            $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
+            $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
+            $simScore = (float) ($hit['vision_score'] ?? $hit['score'] ?? 0.0);
+            $enriched[] = [
+                'id' => $imgId,
+                'title' => (string) $img['title'],
+                'description_tags' => (string) ($img['description_tags'] ?? ''),
+                'collection_name' => $col !== null ? (string) $col['name'] : '',
+                'collection_slug' => $col !== null ? (string) $col['slug'] : '',
+                'author_name' => (string) $img['author_name'],
+                'source_url' => (string) $img['source_url'],
+                'license_code' => $lic['code'],
+                'license_label' => $lic['label'],
+                'license_url' => $lic['url'],
+                'attribution_note' => (string) ($img['attribution_note'] ?? ''),
+                'original_url' => absolute_url((string) $img['file_path']),
+                'thumb_url' => absolute_url((string) $img['thumb_path']),
+                'detail_url' => '/image/' . urlencode($imgId),
+                'vision_score' => round($simScore, 4),
+                'similarity_pct' => (int) max(1, min(99, round($simScore * 100))),
+            ];
+        }
+
+        json_response([
+            'status' => 'ok',
+            'mode' => 'reverse_image',
+            'total_candidates' => (int) ($res['data']['total_candidates'] ?? count($candidateIds)),
+            'count' => count($enriched),
+            'latency_ms' => (int) ($res['data']['latency_ms'] ?? 0),
+            'results' => $enriched,
+        ], 200, true);
+    }
+
     private static function stripVietnameseAccents(string $text): string
     {
         $lower = mb_strtolower($text, 'UTF-8');

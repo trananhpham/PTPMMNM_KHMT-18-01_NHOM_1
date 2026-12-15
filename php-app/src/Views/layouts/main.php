@@ -27,7 +27,7 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=3">
+  <link rel="stylesheet" href="/assets/style.css?v=4">
 </head>
 <body class="app-body admin-body">
   <!-- Persistent SVG Fractal Noise Overlay (0.04 opacity) -->
@@ -165,6 +165,11 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
         </div>
 
         <div class="admin-topbar-right">
+          <button type="button" class="btn btn-secondary btn-sm tasl-tray-trigger" id="btn-open-tasl-drawer" aria-controls="tasl-drawer" aria-expanded="false">
+            <span>Đã lưu ghi công</span>
+            <span class="tasl-tray-badge" id="tasl-tray-count">0</span>
+          </button>
+
           <?php if (!$isGallery): ?>
             <a href="/gallery" class="btn btn-primary btn-sm topbar-quick-cta">Tra cứu ảnh</a>
           <?php endif; ?>
@@ -205,6 +210,59 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
     </div>
   </div>
 
-  <script src="/assets/app.js?v=3"></script>
+  <!-- Phase B: Slide-Over Saved TASL Attribution Drawer -->
+  <div id="tasl-drawer-backdrop" class="tasl-drawer-backdrop" hidden></div>
+  <aside id="tasl-drawer" class="tasl-drawer" aria-label="Danh sách ảnh đã lưu để xuất ghi công TASL" hidden>
+    <div class="tasl-drawer-head">
+      <div>
+        <h2>Ảnh đã lưu ghi công (<span id="tasl-drawer-total">0</span>)</h2>
+        <p>Xuất nhanh danh sách tác giả, nguồn và giấy phép chuẩn Wikimedia TASL cho báo cáo hoặc slide.</p>
+      </div>
+      <button type="button" id="btn-close-tasl-drawer" class="sidebar-toggle-btn" aria-label="Đóng ngăn kéo">&times;</button>
+    </div>
+
+    <div id="tasl-drawer-list" class="tasl-drawer-list"></div>
+
+    <div class="tasl-drawer-foot">
+      <div class="inline-actions" style="margin-bottom:0.55rem;">
+        <button type="button" id="btn-export-tasl-plain" class="btn btn-primary btn-sm">Sao chép Plain Text</button>
+        <button type="button" id="btn-export-tasl-md" class="btn btn-accent btn-sm">Tải Markdown (.md)</button>
+        <button type="button" id="btn-export-tasl-html" class="btn btn-secondary btn-sm">Tải HTML (.html)</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+        <span id="tasl-export-status" style="font-size:0.8rem;color:var(--iv-muted);"></span>
+        <button type="button" id="btn-clear-tasl" class="btn btn-danger btn-sm">Xóa tất cả</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Phase B: Fullscreen Image Lightbox Modal -->
+  <div id="iv-lightbox" class="iv-lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh phóng to" hidden>
+    <div class="iv-lightbox-backdrop" data-lightbox-close="1"></div>
+    <div class="iv-lightbox-dialog">
+      <button type="button" class="iv-lb-close" data-lightbox-close="1" aria-label="Đóng cửa sổ phóng to (Esc)">&times;</button>
+      <button type="button" class="iv-lb-nav iv-lb-prev" id="iv-lb-prev" aria-label="Ảnh trước (&larr;)">&lsaquo;</button>
+      <button type="button" class="iv-lb-nav iv-lb-next" id="iv-lb-next" aria-label="Ảnh kế tiếp (&rarr;)">&rsaquo;</button>
+
+      <div class="iv-lb-stage">
+        <img id="iv-lb-img" src="" alt="">
+      </div>
+
+      <div class="iv-lb-bar">
+        <div class="iv-lb-meta">
+          <strong id="iv-lb-title"></strong>
+          <div id="iv-lb-sub" style="font-size:0.82rem;opacity:0.86;"></div>
+        </div>
+        <div class="inline-actions">
+          <button type="button" id="iv-lb-save" class="btn btn-secondary btn-sm">+ Lưu ghi công</button>
+          <button type="button" id="iv-lb-copy" class="btn btn-secondary btn-sm">Sao chép TASL</button>
+          <a id="iv-lb-detail" class="btn btn-secondary btn-sm" href="#">Chi tiết</a>
+          <a id="iv-lb-orig" class="btn btn-primary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Ảnh gốc &nearr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/app.js?v=6"></script>
 </body>
 </html>

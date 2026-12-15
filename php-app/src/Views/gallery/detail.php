@@ -1,7 +1,21 @@
 <?php
 $origUrl = absolute_url((string) $image['file_path']);
+$thumbUrl = absolute_url((string) $image['thumb_path']);
+$detailSelfUrl = '/image/' . urlencode((string) $image['id']);
 $sourceUrl = (string) $image['source_url'];
 $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourceUrl, 'https://');
+$detailPayload = json_encode([
+    'id' => (string) $image['id'],
+    'title' => (string) $image['title'],
+    'author_name' => (string) $image['author_name'],
+    'source_url' => $sourceUrl,
+    'license_code' => (string) $license['code'],
+    'license_label' => (string) $license['label'],
+    'license_url' => (string) $license['url'],
+    'thumb_url' => $thumbUrl,
+    'original_url' => $origUrl,
+    'detail_url' => $detailSelfUrl,
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
 ?>
 <div style="margin-bottom:1rem;" class="inline-actions">
   <a href="javascript:history.back()" class="btn btn-secondary btn-sm">&larr; Quay lại</a>
@@ -14,12 +28,14 @@ $isHttpSource = str_starts_with($sourceUrl, 'http://') || str_starts_with($sourc
 
 <div class="panel detail-layout">
   <div>
-    <div class="detail-image-box">
+    <div class="detail-image-box detail-image-clickable" data-lightbox-item="<?= e($detailPayload) ?>" role="button" tabindex="0" title="Bấm để phóng to toàn màn hình">
       <img src="<?= e($origUrl) ?>" alt="<?= e((string) $image['title']) ?>">
     </div>
     <div style="margin-top:0.85rem;" class="inline-actions">
-      <a class="btn btn-primary" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer">Mở tệp ảnh gốc (độ phân giải đầy đủ)</a>
+      <a class="btn btn-primary" href="<?= e($origUrl) ?>" target="_blank" rel="noopener noreferrer">Mở tệp ảnh gốc</a>
       <a class="btn btn-secondary" href="<?= e($origUrl) ?>" download>Tải tệp gốc</a>
+      <button type="button" class="btn btn-secondary" data-lightbox-item="<?= e($detailPayload) ?>">Phóng to</button>
+      <button type="button" class="btn btn-accent btn-save-tasl" data-save-tasl="<?= e($detailPayload) ?>" data-image-id="<?= e((string) $image['id']) ?>">+ Lưu ghi công</button>
     </div>
   </div>
 

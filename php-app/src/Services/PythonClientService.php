@@ -105,6 +105,42 @@ final class PythonClientService
         return $this->request('POST', '/similar', $payload, AppConfig::pythonSearchTimeout());
     }
 
+    /**
+     * Tìm kiếm ngược bằng hình ảnh tải lên (Reverse Image Search).
+     * @param list<string>|null $candidateIds
+     * @return array{ok:bool,status:int,data:?array,error:?string}
+     */
+    public function searchByImage(string $imageBase64, ?array $candidateIds = null, int $topK = 12): array
+    {
+        $payload = [
+            'image_base64' => $imageBase64,
+            'candidate_ids' => $candidateIds,
+            'top_k' => max(1, min(60, $topK)),
+        ];
+        return $this->request('POST', '/search-by-image', $payload, max(20, AppConfig::pythonSearchTimeout()));
+    }
+
+    /**
+     * Zero-shot Auto-Tagging & gợi ý Bộ sưu tập tự động khi quản trị viên tải ảnh mới.
+     * @param list<array{id:string,name:string,description:string}> $collections
+     * @param list<string> $candidateTags
+     * @return array{ok:bool,status:int,data:?array,error:?string}
+     */
+    public function suggestTagsForImage(
+        string $imageBase64,
+        array $collections,
+        array $candidateTags,
+        int $topKTags = 8
+    ): array {
+        $payload = [
+            'image_base64' => $imageBase64,
+            'collections' => $collections,
+            'candidate_tags' => $candidateTags,
+            'top_k_tags' => max(1, min(15, $topKTags)),
+        ];
+        return $this->request('POST', '/suggest-tags-for-image', $payload, max(25, AppConfig::pythonIndexTimeout()));
+    }
+
     /** @return array{ok:bool,status:int,data:?array,error:?string} */
     private function request(string $method, string $path, ?array $payload, int $timeout): array
     {

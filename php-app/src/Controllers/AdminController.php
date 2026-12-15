@@ -714,4 +714,90 @@ final class AdminController
             'report' => $report,
         ]);
     }
+
+    /**
+     * API quản trị (POST /admin/api/suggest-tags): Gợi ý tự động Bộ sưu tập & từ khóa tiếng Việt bằng SigLIP zero-shot.
+     */
+    public function apiSuggestTagsForImage(): void
+    {
+        if (!is_admin()) {
+            json_response(['status' => 'error', 'error' => 'Yêu cầu đăng nhập quản trị.'], 401);
+        }
+        if (!verify_csrf($_POST['_csrf'] ?? null)) {
+            json_response(['status' => 'error', 'error' => 'Thiếu hoặc sai mã xác thực CSRF.'], 403);
+        }
+
+        $file = $_FILES['image_file'] ?? null;
+        if (!is_array($file) || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            json_response(['status' => 'error', 'error' => 'Vui lòng chọn tệp ảnh trước khi bấm gợi ý AI.'], 422);
+        }
+
+        $tmpPath = (string) ($file['tmp_name'] ?? '');
+        $size = (int) ($file['size'] ?? 0);
+        if ($tmpPath === '' || !is_file($tmpPath) || $size <= 0 || $size > AppConfig::uploadMaxBytes()) {
+            json_response(['status' => 'error', 'error' => 'Tệp ảnh không hợp lệ hoặc vượt quá giới hạn dung lượng.'], 422);
+        }
+
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $realMime = (string) $finfo->file($tmpPath);
+        if (!in_array($realMime, ['image/jpeg', 'image/png', 'image/webp'], true) || @getimagesize($tmpPath) === false) {
+            json_response(['status' => 'error', 'error' => "Định dạng ảnh không hợp lệ ({$realMime})."], 422);
+        }
+
+        $rawBytes = @file_get_contents($tmpPath);
+        if ($rawBytes === false || $rawBytes === '') {
+            json_response(['status' => 'error', 'error' => 'Không đọc được nội dung tệp ảnh.'], 422);
+        }
+
+        $collections = $this->repos->collections->all(false);
+        $colPayload = [];
+        foreach ($collections as $c) {
+            $colPayload[] = [
+                'id' => (string) $c['id'],
+                'name' => (string) ($c['name'] ?? ''),
+                'description' => (string) ($c['description'] ?? ''),
+            ];
+        }
+
+        // Gom danh sách thẻ tiếng Việt phổ biến trong kho để SigLIP zero-shot chấm điểm
+        $tagFreq = [];
+        foreach ($this->repos->images->list(['status' => 'published'], true) as $img) {
+            $tags = (string) ($img['description_tags'] ?? '');
+            foreach (preg_split('/[,;.|]+/u', $tags) ?: [] as $part) {
+                $t = trim((string) $part);
+                $len = mb_strlen($t, 'UTF-8');
+                if ($len >= 3 && $len <= 36) {
+                    $key = mb_strtolower($t, 'UTF-8');
+                    if (!isset($tagFreq[$key])) {
+                        $tagFreq[$key] = ['label' => $t, 'count' => 0];
+                    }
+                    $tagFreq[$key]['count']++;
+                }
+            }
+        }
+        usort($tagFreq, static fn(array $a, array $b): int => $b['count'] <=> $a['count']);
+        $candidateTags = array_map(
+            static fn(array $x): string => $x['label'],
+            array_slice($tagFreq, 0, 48)
+        );
+
+        $this->sync->ensurePythonVectorsLoaded();
+        $res = $this->python->suggestTagsForImage(base64_encode($rawBytes), $colPayload, $candidateTags, 8);
+        if (!$res['ok'] || !is_array($res['data'])) {
+            $code = ($res['status'] >= 400 && $res['status'] < 600) ? $res['status'] : 503;
+            json_response([
+                'status' => 'error',
+                'error' => (string) ($res['error'] ?? 'Dịch vụ AI chưa phản hồi.'),
+            ], $code);
+        }
+
+        json_response([
+            'status' => 'ok',
+            'best_collection_id' => $res['data']['best_collection_id'] ?? null,
+            'best_collection_name' => $res['data']['best_collection_name'] ?? null,
+            'collection_scores' => $res['data']['collection_scores'] ?? [],
+            'suggested_tags' => $res['data']['suggested_tags'] ?? [],
+            'latency_ms' => (int) ($res['data']['latency_ms'] ?? 0),
+        ], 200);
+    }
 }

@@ -88,6 +88,10 @@ try {
         $galleryCtrl->apiPublicSimilar();
         exit;
     }
+    if ($path === '/api/public/search-by-image' && ($method === 'POST' || $method === 'OPTIONS')) {
+        $galleryCtrl->apiPublicSearchByImage();
+        exit;
+    }
 
     // --- Auth routes ---
     if ($path === '/login' && $method === 'GET') {
@@ -129,6 +133,10 @@ try {
     }
     if ($path === '/admin/images/upload' && $method === 'POST') {
         $adminCtrl->storeImage();
+        exit;
+    }
+    if ($path === '/admin/api/suggest-tags' && $method === 'POST') {
+        $adminCtrl->apiSuggestTagsForImage();
         exit;
     }
     if ($path === '/admin/images/bulk-import' && $method === 'GET') {

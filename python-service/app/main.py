@@ -3,17 +3,22 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import base64
+import binascii
 import hmac
 import json
 import logging
+import re
 import time
 
 from fastapi import Depends, FastAPI, Header, HTTPException
+import numpy as np
 
 from app.config import settings
 from app.index_store import VectorIndexStore
 from app.model import SigLIPEngine
 from app.schemas import (
+    CollectionScoreItem,
     DeleteImageRequest,
     DeleteImageResponse,
     HealthResponse,
@@ -25,11 +30,15 @@ from app.schemas import (
     ReindexAllResponse,
     ReindexError,
     ReindexResultItem,
+    SearchByImageRequest,
+    SearchByImageResponse,
     SearchRequest,
     SearchResponse,
     SearchResultItem,
     SimilarRequest,
     SimilarResponse,
+    SuggestTagsRequest,
+    SuggestTagsResponse,
 )
 
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s %(message)s")
@@ -264,5 +273,123 @@ def similar_images(req: SimilarRequest):
         source_image_id=req.image_id,
         total_candidates=total_candidates,
         results=[SearchResultItem(**r) for r in raw_results],
+        latency_ms=latency_ms,
+    )
+
+
+def _decode_base64_image(raw_b64: str) -> bytes:
+    cleaned = raw_b64.strip()
+    if "," in cleaned and cleaned.lower().startswith("data:"):
+        cleaned = cleaned.split(",", 1)[1]
+    try:
+        raw = base64.b64decode(cleaned, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=f"Dữ liệu ảnh Base64 không hợp lệ: {exc}") from exc
+    if len(raw) < 32:
+        raise HTTPException(status_code=422, detail="Tệp ảnh quá nhỏ hoặc rỗng.")
+    if len(raw) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Ảnh vượt quá giới hạn 8 MB.")
+    return raw
+
+
+@app.post("/search-by-image", response_model=SearchByImageResponse, dependencies=[Depends(verify_internal_token)])
+def search_by_image(req: SearchByImageRequest):
+    """Tìm kiếm ngược bằng hình ảnh tải lên (Reverse Image Search bằng SigLIP 768D)."""
+    t0 = time.perf_counter()
+    raw_bytes = _decode_base64_image(req.image_base64)
+    try:
+        q_vec = engine.encode_image_bytes(raw_bytes)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Không thể đọc tệp ảnh hợp lệ: {exc}") from exc
+
+    total_candidates, raw_results = store.find_similar_by_vector(
+        query_vector=q_vec,
+        prob_fn=engine.compute_siglip_prob,
+        candidate_ids=req.candidate_ids,
+        top_k=req.top_k,
+    )
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return SearchByImageResponse(
+        total_candidates=total_candidates,
+        results=[
+            SearchResultItem(
+                image_id=r["image_id"],
+                score=r["score"],
+                vision_score=r["vision_score"],
+                meta_score=r["meta_score"],
+                siglip_prob=r["siglip_prob"],
+            )
+            for r in raw_results
+        ],
+        latency_ms=latency_ms,
+    )
+
+
+@app.post("/suggest-tags-for-image", response_model=SuggestTagsResponse, dependencies=[Depends(verify_internal_token)])
+def suggest_tags_for_image(req: SuggestTagsRequest):
+    """Zero-shot Auto-Tagging & phân loại Bộ sưu tập tự động bằng SigLIP khi quản trị viên tải ảnh mới."""
+    t0 = time.perf_counter()
+    raw_bytes = _decode_base64_image(req.image_base64)
+    try:
+        img_vec = engine.encode_image_bytes(raw_bytes)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Không thể đọc tệp ảnh hợp lệ: {exc}") from exc
+
+    # 1. Phân loại Bộ sưu tập bằng zero-shot text-image matching
+    col_scores: list[CollectionScoreItem] = []
+    if req.collections:
+        col_prompts = [
+            f"ảnh chụp chủ đề {c.name}" + (f", {c.description}" if c.description.strip() else "")
+            for c in req.collections
+        ]
+        col_mat = engine.encode_texts_batch(col_prompts)
+        sims = (col_mat @ img_vec).tolist()
+        for col, sc in zip(req.collections, sims):
+            col_scores.append(CollectionScoreItem(id=col.id, name=col.name, score=round(float(sc), 5)))
+        col_scores.sort(key=lambda x: x.score, reverse=True)
+
+    # 2. Lấy thêm ngữ cảnh từ 3 ảnh gần nhất về mặt thị giác trong kho 510 ảnh
+    _, nearest = store.find_similar_by_vector(
+        query_vector=img_vec,
+        prob_fn=engine.compute_siglip_prob,
+        candidate_ids=None,
+        top_k=3,
+    )
+    similar_ids = [r["image_id"] for r in nearest]
+
+    # Gom ứng viên thẻ từ candidate_tags + thẻ của top-3 ảnh tương đồng thị giác
+    tag_pool: list[str] = []
+    seen_low: set[str] = set()
+    for r in nearest:
+        meta = str(r.get("metadata_text") or "")
+        if ". " in meta:
+            meta = meta.split(". ", 1)[1]
+        for part in re.split(r"[,;.|]+", meta):
+            t = part.strip()
+            if 2 <= len(t) <= 45 and t.lower() not in seen_low:
+                seen_low.add(t.lower())
+                tag_pool.append(t)
+    for t_raw in req.candidate_tags[:64]:
+        t = t_raw.strip()
+        if 2 <= len(t) <= 45 and t.lower() not in seen_low:
+            seen_low.add(t.lower())
+            tag_pool.append(t)
+
+    suggested_tags: list[str] = []
+    if tag_pool:
+        capped_pool = tag_pool[:72]
+        tag_mat = engine.encode_texts_batch(capped_pool)
+        tag_sims = (tag_mat @ img_vec).tolist()
+        ranked_tags = sorted(zip(capped_pool, tag_sims), key=lambda x: x[1], reverse=True)
+        suggested_tags = [t for t, _ in ranked_tags[: req.top_k_tags]]
+
+    best_col = col_scores[0] if col_scores else None
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return SuggestTagsResponse(
+        best_collection_id=best_col.id if best_col else None,
+        best_collection_name=best_col.name if best_col else None,
+        collection_scores=col_scores[:4],
+        suggested_tags=suggested_tags,
+        similar_image_ids=similar_ids,
         latency_ms=latency_ms,
     )
