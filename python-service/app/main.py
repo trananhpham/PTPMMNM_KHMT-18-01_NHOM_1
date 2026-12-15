@@ -62,7 +62,7 @@ def _bootstrap_vectors_from_mongo() -> None:
             for d in img_docs
             if d.get("id")
         }
-        loaded = 0
+        batch_items = []
         for row in rows:
             img_id = row.get("image_id")
             v_vec = row.get("vision_vector")
@@ -72,9 +72,9 @@ def _bootstrap_vectors_from_mongo() -> None:
             if isinstance(m_vec, str):
                 m_vec = json.loads(m_vec)
             if img_id and v_vec:
-                store.upsert(img_id, v_vec, m_vec if m_vec else None, meta_by_id.get(str(img_id), ""))
-                loaded += 1
-        logger.info("Đã nạp sẵn %d vector đặc trưng từ MongoDB vào RAM.", loaded)
+                batch_items.append((img_id, v_vec, m_vec if m_vec else None, meta_by_id.get(str(img_id), "")))
+        loaded = store.bulk_load(batch_items, clear_first=True)
+        logger.info("Đã nạp sẵn %d vector đặc trưng từ MongoDB vào RAM (đã tiền tính ma trận & BM25 IDF).", loaded)
     except Exception as exc:
         logger.warning("Không thể nạp sẵn vector từ MongoDB lúc khởi động: %s", exc)
 
@@ -170,15 +170,17 @@ def delete_image(req: DeleteImageRequest):
 @app.post("/load-vectors", response_model=LoadVectorsResponse, dependencies=[Depends(verify_internal_token)])
 def load_vectors(req: LoadVectorsRequest):
     """Nạp nhanh vector đã lưu trong CSDL (PostgreSQL/MySQL) vào RAM mà không cần encode lại."""
-    store.clear()
-    for item in req.items:
-        store.upsert(
+    batch_items = [
+        (
             item.image_id,
             item.vision_vector,
             item.meta_vector if item.meta_vector else None,
             item.metadata_text,
         )
-    return LoadVectorsResponse(status="loaded", loaded_count=store.count)
+        for item in req.items
+    ]
+    loaded = store.bulk_load(batch_items, clear_first=True)
+    return LoadVectorsResponse(status="loaded", loaded_count=loaded)
 
 
 @app.post("/reindex-all", response_model=ReindexAllResponse, dependencies=[Depends(verify_internal_token)])
@@ -224,9 +226,23 @@ def search(req: SearchRequest):
         raise HTTPException(status_code=400, detail="Câu mô tả không được để trống.")
 
     pos_query, sub_clauses, negated_clauses = engine.parse_vietnamese_query(cleaned_query)
-    q_vec = engine.encode_text(pos_query)
-    sub_vecs = [engine.encode_text(c) for c in sub_clauses] if len(sub_clauses) >= 2 else None
-    neg_vecs = [engine.encode_text(c) for c in negated_clauses] if negated_clauses else None
+    # Mã hóa gộp 1 lô (tận dụng LRU cache cho từng mệnh đề đã gặp -> tăng tốc cả cold & warm query)
+    texts_to_encode = [pos_query]
+    if len(sub_clauses) >= 2:
+        texts_to_encode.extend(sub_clauses)
+    if negated_clauses:
+        texts_to_encode.extend(negated_clauses)
+    encoded_batch = engine.encode_texts_batch(texts_to_encode)
+
+    q_vec = encoded_batch[0]
+    offset = 1
+    sub_vecs = None
+    if len(sub_clauses) >= 2:
+        sub_vecs = [encoded_batch[offset + i] for i in range(len(sub_clauses))]
+        offset += len(sub_clauses)
+    neg_vecs = None
+    if negated_clauses:
+        neg_vecs = [encoded_batch[offset + i] for i in range(len(negated_clauses))]
     min_score = req.min_score if req.min_score is not None else settings.MIN_SCORE
     min_hybrid_score = req.min_hybrid_score if req.min_hybrid_score is not None else settings.MIN_HYBRID_SCORE
 

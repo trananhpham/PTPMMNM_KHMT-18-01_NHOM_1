@@ -8,10 +8,12 @@ Lưu ý kỹ thuật quan trọng theo tài liệu huấn luyện SigLIP:
 
 from __future__ import annotations
 
+from collections import OrderedDict
 import io
 import math
 from pathlib import Path
 import re
+import threading
 from typing import Any
 
 import numpy as np
@@ -37,7 +39,7 @@ def _extract_feature_tensor(output: Any) -> torch.Tensor:
 
 
 class SigLIPEngine:
-    def __init__(self, model_name: str | None = None) -> None:
+    def __init__(self, model_name: str | None = None, text_cache_size: int = 1024) -> None:
         self.model_name = model_name or settings.MODEL_NAME
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.processor = None
@@ -45,6 +47,49 @@ class SigLIPEngine:
         self.embedding_dim: int = 768
         self.logit_scale: float = math.log(100.0)
         self.logit_bias: float = -10.0
+        self._text_cache_max: int = max(0, int(text_cache_size))
+        self._text_cache: OrderedDict[str, np.ndarray] = OrderedDict()
+        self._text_cache_lock = threading.RLock()
+        self._cache_hits: int = 0
+        self._cache_misses: int = 0
+
+    def text_cache_stats(self) -> dict[str, int]:
+        with self._text_cache_lock:
+            return {
+                "size": len(self._text_cache),
+                "maxsize": self._text_cache_max,
+                "hits": self._cache_hits,
+                "misses": self._cache_misses,
+            }
+
+    def clear_text_cache(self) -> None:
+        with self._text_cache_lock:
+            self._text_cache.clear()
+            self._cache_hits = 0
+            self._cache_misses = 0
+
+    def _cache_get(self, key: str) -> np.ndarray | None:
+        if self._text_cache_max <= 0:
+            return None
+        with self._text_cache_lock:
+            vec = self._text_cache.get(key)
+            if vec is not None:
+                self._text_cache.move_to_end(key)
+                self._cache_hits += 1
+                return vec
+            self._cache_misses += 1
+            return None
+
+    def _cache_put(self, key: str, vec: np.ndarray) -> None:
+        if self._text_cache_max <= 0:
+            return
+        cached = vec.copy()
+        cached.setflags(write=False)
+        with self._text_cache_lock:
+            self._text_cache[key] = cached
+            self._text_cache.move_to_end(key)
+            while len(self._text_cache) > self._text_cache_max:
+                self._text_cache.popitem(last=False)
 
     def load(self) -> None:
         from transformers import AutoModel, AutoProcessor
@@ -115,30 +160,63 @@ class SigLIPEngine:
 
     @torch.inference_mode()
     def encode_texts_batch(self, texts: list[str]) -> np.ndarray:
-        """Mã hóa một danh sách nhãn/từ khóa theo lô (dùng cho zero-shot Auto-Tagging)."""
-        self._ensure_loaded()
+        """Mã hóa một danh sách nhãn/từ khóa theo lô có tận dụng LRU cache cho từng chuỗi đã gặp."""
         cleaned = [" ".join(t.strip().split()) for t in texts]
         if not cleaned:
             return np.zeros((0, self.embedding_dim), dtype=np.float32)
-        inputs = self.processor(
-            text=cleaned,
-            padding="max_length",
-            truncation=True,
-            return_tensors="pt",
-        )
-        inputs = {k: v.to(self.device) for k, v in inputs.items()}
-        outputs = self.model.get_text_features(**inputs)
-        feats = _extract_feature_tensor(outputs)
-        feats = feats / feats.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
-        return feats.detach().cpu().numpy().astype(np.float32)
+
+        results: list[np.ndarray | None] = [None] * len(cleaned)
+        missing_keys: list[str] = []
+        missing_map: dict[str, list[int]] = {}
+
+        for idx, text in enumerate(cleaned):
+            if not text:
+                results[idx] = np.zeros((self.embedding_dim,), dtype=np.float32)
+                continue
+            cached = self._cache_get(text)
+            if cached is not None:
+                results[idx] = cached
+            else:
+                if text not in missing_map:
+                    missing_keys.append(text)
+                    missing_map[text] = []
+                missing_map[text].append(idx)
+
+        if missing_keys:
+            self._ensure_loaded()
+            inputs = self.processor(
+                text=missing_keys,
+                padding="max_length",
+                truncation=True,
+                return_tensors="pt",
+            )
+            inputs = {k: v.to(self.device) for k, v in inputs.items()}
+            outputs = self.model.get_text_features(**inputs)
+            feats = _extract_feature_tensor(outputs)
+            feats = feats / feats.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+            encoded_mat = feats.detach().cpu().numpy().astype(np.float32)
+            for row_idx, key in enumerate(missing_keys):
+                vec = encoded_mat[row_idx]
+                self._cache_put(key, vec)
+                for target_idx in missing_map[key]:
+                    results[target_idx] = vec
+
+        return np.stack(
+            [r if r is not None else np.zeros((self.embedding_dim,), dtype=np.float32) for r in results],
+            axis=0,
+        ).astype(np.float32)
 
     @torch.inference_mode()
     def encode_text(self, text: str) -> np.ndarray:
-        self._ensure_loaded()
         cleaned = " ".join(text.strip().split())
         if not cleaned:
             return np.zeros((self.embedding_dim,), dtype=np.float32)
 
+        cached = self._cache_get(cleaned)
+        if cached is not None:
+            return cached
+
+        self._ensure_loaded()
         # SigLIP bắt buộc padding="max_length" (64 tokens)
         inputs = self.processor(
             text=[cleaned],
@@ -151,6 +229,7 @@ class SigLIPEngine:
         feats = _extract_feature_tensor(outputs)
         feats = feats / feats.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
         vec = feats[0].detach().cpu().numpy().astype(np.float32)
+        self._cache_put(cleaned, vec)
         return vec
 
     def compute_siglip_prob(self, cosine_sim: float) -> float:

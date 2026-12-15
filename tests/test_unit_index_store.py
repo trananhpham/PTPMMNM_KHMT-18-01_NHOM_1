@@ -103,3 +103,101 @@ def test_min_hybrid_score_filters_low_relevance_candidates():
     ids = [r["image_id"] for r in res]
     assert ids == ["exact"]
 
+
+def test_bigram_phrase_prefers_contiguous_vietnamese_compound_word():
+    """Cụm từ ghép liền kề ('bảng trắng') phải cao điểm hơn 2 âm tiết rời rạc ('tường trắng ... bảng hiệu')."""
+    exact_compound = _clause_lexical_score(
+        "bảng trắng", [], "Phòng học có bảng trắng lớn treo tường"
+    )
+    scattered_syllables = _clause_lexical_score(
+        "bảng trắng", [], "Ngôi nhà sơn tường trắng có bảng hiệu ngoài cửa"
+    )
+    assert exact_compound > scattered_syllables + 0.12
+    assert exact_compound >= 0.95
+
+
+def test_vietnamese_synonym_expansion_and_accent_safety():
+    """Đồng nghĩa Việt-Việt / Việt-Anh (1..4 từ) khớp tốt nhưng vẫn không nhầm dấu phở <-> phố."""
+    syn_laptop = _clause_lexical_score(
+        "máy tính xách tay trên bàn gỗ",
+        [],
+        "Bàn gỗ đặt laptop mở và cốc cà phê đen",
+    )
+    no_laptop = _clause_lexical_score(
+        "máy tính xách tay trên bàn gỗ",
+        [],
+        "Bàn gỗ trống không có vật dụng gì",
+    )
+    assert syn_laptop >= 0.78
+    assert syn_laptop > no_laptop + 0.35
+
+    syn_car = _clause_lexical_score("xe hơi", [], "Chiếc xe ô tô chạy trên đại lộ")
+    assert syn_car >= 0.75
+
+    # Kiểm tra an toàn dấu: "phở" không mở rộng nhầm sang "phố"
+    pho_street = _clause_lexical_score("phở", [], "Phố cổ Hội An rực rỡ đèn lồng")
+    assert pho_street <= 0.25
+
+
+def test_damerau_levenshtein_typo_fallback():
+    """Khớp mờ sai 1 ký tự / đảo vị trí cho từ dài >= 5 ký tự (vd 'lapotp' -> 'laptop')."""
+    typo_match = _clause_lexical_score("bàn gỗ có lapotp", [], "Bàn gỗ đặt laptop mở")
+    unrelated = _clause_lexical_score("bàn gỗ có lapotp", [], "Bàn gỗ đặt cuốn sách")
+    assert typo_match > unrelated + 0.15
+    assert typo_match >= 0.75
+
+
+def test_bm25_idf_prioritizes_rare_content_keywords_over_common_words():
+    """BM25 IDF trong kho phải ưu tiên từ khóa hiếm ('đàn', 'piano') hơn từ phổ biến ('phòng', 'có')."""
+    store = VectorIndexStore()
+    docs = [
+        ("d1", [0.5, 0.5, 0.0, 0.0], "Phòng học có nhiều bàn ghế sinh viên"),
+        ("d2", [0.5, 0.5, 0.0, 0.0], "Phòng máy tính có dãy màn hình"),
+        ("d3", [0.5, 0.5, 0.0, 0.0], "Phòng họp có cửa kính lớn"),
+        ("d4", [0.5, 0.5, 0.0, 0.0], "Phòng nhạc có đàn piano cổ điển"),
+        ("d5", [0.5, 0.5, 0.0, 0.0], "Sân khấu có cây đàn piano lớn"),
+    ]
+    store.bulk_load([(i, v, v, txt) for i, v, txt in docs])
+
+    q = np.array([0.5, 0.5, 0.0, 0.0], dtype=np.float32)
+    _, results = store.search(
+        query_vector=q,
+        prob_fn=_dummy_prob,
+        query_text="phòng có đàn piano",
+        top_k=5,
+        mode="meta_only",
+        apply_threshold=False,
+    )
+    # d4 có đủ cả 'phòng' + 'đàn piano' đứng #1; d5 có 'đàn piano' (IDF cao) phải vượt trên d1/d2/d3 chỉ có 'phòng có'
+    ids = [r["image_id"] for r in results]
+    assert ids[0] == "d4"
+    assert ids[1] == "d5"
+
+
+def test_siglip_engine_text_lru_cache_hits_without_recomputing():
+    """LRU cache của SigLIPEngine tái sử dụng vector đã mã hóa mà không gọi lại mạng neural."""
+    from app.model import SigLIPEngine
+
+    eng = SigLIPEngine(model_name="mock", text_cache_size=4)
+    eng.embedding_dim = 4
+
+    vec_a = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    vec_b = np.array([0.0, 1.0, 0.0, 0.0], dtype=np.float32)
+    eng._cache_put("phòng máy", vec_a)
+    eng._cache_put("bảng trắng", vec_b)
+
+    # Gọi encode_text và encode_texts_batch cho các khóa đã cache (không cần tải model PyTorch)
+    out1 = eng.encode_text("  phòng   máy  ")
+    assert np.allclose(out1, vec_a)
+
+    mat = eng.encode_texts_batch(["phòng máy", "bảng trắng", "phòng máy"])
+    assert mat.shape == (3, 4)
+    assert np.allclose(mat[0], vec_a)
+    assert np.allclose(mat[1], vec_b)
+    assert np.allclose(mat[2], vec_a)
+
+    stats = eng.text_cache_stats()
+    assert stats["hits"] == 4
+    assert stats["misses"] == 0
+
+
