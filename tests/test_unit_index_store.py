@@ -174,30 +174,34 @@ def test_bm25_idf_prioritizes_rare_content_keywords_over_common_words():
     assert ids[1] == "d5"
 
 
-def test_siglip_engine_text_lru_cache_hits_without_recomputing():
-    """LRU cache của SigLIPEngine tái sử dụng vector đã mã hóa mà không gọi lại mạng neural."""
-    from app.model import SigLIPEngine
+def test_text_embedding_lru_cache_hits_eviction_and_immutability():
+    """LRU cache tái sử dụng vector đã mã hóa, đẩy phần tử cũ nhất khi đầy và bảo vệ mảng chỉ-đọc (không cần PyTorch)."""
+    from app.text_cache import TextEmbeddingCache
 
-    eng = SigLIPEngine(model_name="mock", text_cache_size=4)
-    eng.embedding_dim = 4
-
+    cache = TextEmbeddingCache(maxsize=2)
     vec_a = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
     vec_b = np.array([0.0, 1.0, 0.0, 0.0], dtype=np.float32)
-    eng._cache_put("phòng máy", vec_a)
-    eng._cache_put("bảng trắng", vec_b)
+    vec_c = np.array([0.0, 0.0, 1.0, 0.0], dtype=np.float32)
 
-    # Gọi encode_text và encode_texts_batch cho các khóa đã cache (không cần tải model PyTorch)
-    out1 = eng.encode_text("  phòng   máy  ")
-    assert np.allclose(out1, vec_a)
+    assert cache.get("phòng máy") is None  # miss #1
+    cache.put("phòng máy", vec_a)
+    cache.put("bảng trắng", vec_b)
 
-    mat = eng.encode_texts_batch(["phòng máy", "bảng trắng", "phòng máy"])
-    assert mat.shape == (3, 4)
-    assert np.allclose(mat[0], vec_a)
-    assert np.allclose(mat[1], vec_b)
-    assert np.allclose(mat[2], vec_a)
+    # Truy cập lại 'phòng máy' với khoảng trắng thừa -> hit #1 & đẩy 'phòng máy' thành mới nhất
+    out_a = cache.get("  phòng   máy  ")
+    assert out_a is not None
+    assert np.allclose(out_a, vec_a)
+    assert not out_a.flags.writeable
 
-    stats = eng.text_cache_stats()
-    assert stats["hits"] == 4
-    assert stats["misses"] == 0
+    # Thêm phần tử thứ 3 -> 'bảng trắng' (ít dùng nhất) phải bị loại, 'phòng máy' vẫn còn
+    cache.put("cốc cà phê", vec_c)
+    assert cache.get("bảng trắng") is None  # miss #2
+    assert cache.get("phòng máy") is not None  # hit #2
+    assert cache.get("cốc cà phê") is not None  # hit #3
+
+    stats = cache.stats()
+    assert stats["size"] == 2
+    assert stats["hits"] == 3
+    assert stats["misses"] == 2
 
 

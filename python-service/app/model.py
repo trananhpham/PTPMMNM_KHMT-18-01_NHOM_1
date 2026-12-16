@@ -8,12 +8,10 @@ Lưu ý kỹ thuật quan trọng theo tài liệu huấn luyện SigLIP:
 
 from __future__ import annotations
 
-from collections import OrderedDict
 import io
 import math
 from pathlib import Path
 import re
-import threading
 from typing import Any
 
 import numpy as np
@@ -21,6 +19,7 @@ from PIL import Image
 import torch
 
 from app.config import settings
+from app.text_cache import TextEmbeddingCache
 
 
 def _extract_feature_tensor(output: Any) -> torch.Tensor:
@@ -47,49 +46,19 @@ class SigLIPEngine:
         self.embedding_dim: int = 768
         self.logit_scale: float = math.log(100.0)
         self.logit_bias: float = -10.0
-        self._text_cache_max: int = max(0, int(text_cache_size))
-        self._text_cache: OrderedDict[str, np.ndarray] = OrderedDict()
-        self._text_cache_lock = threading.RLock()
-        self._cache_hits: int = 0
-        self._cache_misses: int = 0
+        self._text_cache = TextEmbeddingCache(maxsize=text_cache_size)
 
     def text_cache_stats(self) -> dict[str, int]:
-        with self._text_cache_lock:
-            return {
-                "size": len(self._text_cache),
-                "maxsize": self._text_cache_max,
-                "hits": self._cache_hits,
-                "misses": self._cache_misses,
-            }
+        return self._text_cache.stats()
 
     def clear_text_cache(self) -> None:
-        with self._text_cache_lock:
-            self._text_cache.clear()
-            self._cache_hits = 0
-            self._cache_misses = 0
+        self._text_cache.clear()
 
     def _cache_get(self, key: str) -> np.ndarray | None:
-        if self._text_cache_max <= 0:
-            return None
-        with self._text_cache_lock:
-            vec = self._text_cache.get(key)
-            if vec is not None:
-                self._text_cache.move_to_end(key)
-                self._cache_hits += 1
-                return vec
-            self._cache_misses += 1
-            return None
+        return self._text_cache.get(key)
 
     def _cache_put(self, key: str, vec: np.ndarray) -> None:
-        if self._text_cache_max <= 0:
-            return
-        cached = vec.copy()
-        cached.setflags(write=False)
-        with self._text_cache_lock:
-            self._text_cache[key] = cached
-            self._text_cache.move_to_end(key)
-            while len(self._text_cache) > self._text_cache_max:
-                self._text_cache.popitem(last=False)
+        self._text_cache.put(key, vec)
 
     def load(self) -> None:
         from transformers import AutoModel, AutoProcessor
