@@ -170,14 +170,27 @@ final class MongoSearchLogRepository implements SearchLogRepositoryInterface
 
     public function dailyTrend(int $days = 14): array
     {
+        if ($days <= 0) {
+            $res = $this->client->post('/find', [
+                'collection' => 'search_logs',
+                'filter' => (object) [],
+                'sort' => [['created_at', 1]],
+                'limit' => 5000,
+            ]);
+            $rows = is_array($res['items'] ?? null) ? $res['items'] : [];
+            return SqlSearchLogRepository::buildWeeklyBuckets($rows, 9);
+        }
+
         $days = max(1, min(90, $days));
-        $startTs = strtotime('-' . ($days - 1) . ' days 00:00:00');
+        $offset = max(0, $days - 1);
+        $startTs = strtotime("-{$offset} days");
         $since = date('Y-m-d 00:00:00', $startTs !== false ? $startTs : time());
 
         $res = $this->client->post('/find', [
             'collection' => 'search_logs',
             'filter' => ['created_at' => ['$gte' => $since]],
             'sort' => [['created_at', 1]],
+            'limit' => 5000,
         ]);
         $rows = is_array($res['items'] ?? null) ? $res['items'] : [];
         return SqlSearchLogRepository::buildDailyBuckets($rows, $days);
@@ -188,8 +201,9 @@ final class MongoSearchLogRepository implements SearchLogRepositoryInterface
         $limit = max(1, min(2000, $limit));
         $filter = [];
         if ($days > 0) {
-            $ts = strtotime('-' . max(1, $days) . ' days');
-            $filter['created_at'] = ['$gte' => date('Y-m-d H:i:s', $ts !== false ? $ts : time())];
+            $offset = max(0, $days - 1);
+            $ts = strtotime("-{$offset} days");
+            $filter['created_at'] = ['$gte' => date('Y-m-d 00:00:00', $ts !== false ? $ts : time())];
         }
         $res = $this->client->post('/find', [
             'collection' => 'search_logs',
@@ -205,8 +219,9 @@ final class MongoSearchLogRepository implements SearchLogRepositoryInterface
     {
         $filter = [];
         if ($days > 0) {
-            $ts = strtotime('-' . max(1, $days) . ' days');
-            $filter['created_at'] = ['$gte' => date('Y-m-d H:i:s', $ts !== false ? $ts : time())];
+            $offset = max(0, $days - 1);
+            $ts = strtotime("-{$offset} days");
+            $filter['created_at'] = ['$gte' => date('Y-m-d 00:00:00', $ts !== false ? $ts : time())];
         }
         $res = $this->client->post('/find', [
             'collection' => 'search_logs',

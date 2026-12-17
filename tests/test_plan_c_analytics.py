@@ -106,15 +106,23 @@ def test_admin_analytics_auth_logging_dashboard_and_csv_export():
     )
     assert r_zero.status_code == 200 and r_zero.json()["count"] == 0
 
-    # 3. Đăng nhập admin kiểm tra màn hình /admin/analytics
+    # 3. Đăng nhập admin kiểm tra màn hình /admin/analytics trên cả 3 mốc thời gian (7 ngày / 30 ngày / Tất cả)
     admin = _login_admin()
-    dash = admin.get(f"{PHP_URL}/admin/analytics?days=7", timeout=15)
-    assert dash.status_code == 200
-    assert "Thống kê &amp; Phân tích Truy vấn" in dash.text
-    assert "Xu hướng tìm kiếm 14 ngày gần nhất" in dash.text
-    assert "Phân bố theo Khổ ảnh" in dash.text
-    assert hit_query in dash.text
-    assert zero_query in dash.text
+    dash7 = admin.get(f"{PHP_URL}/admin/analytics?days=7", timeout=15)
+    assert dash7.status_code == 200
+    assert "Thống kê &amp; Phân tích Truy vấn" in dash7.text
+    assert "Xu hướng tìm kiếm 7 ngày gần nhất" in dash7.text
+    assert "Phân bố theo Khổ ảnh" in dash7.text
+    assert hit_query in dash7.text
+    assert zero_query in dash7.text
+
+    dash30 = admin.get(f"{PHP_URL}/admin/analytics?days=30", timeout=15)
+    assert dash30.status_code == 200
+    assert "Xu hướng tìm kiếm 30 ngày gần nhất" in dash30.text
+
+    dash_all = admin.get(f"{PHP_URL}/admin/analytics?days=0", timeout=15)
+    assert dash_all.status_code == 200
+    assert "Xu hướng tìm kiếm toàn bộ lịch sử" in dash_all.text
 
     # 4. Kiểm tra xuất CSV chuẩn UTF-8
     csv_res = admin.get(f"{PHP_URL}/admin/analytics/export?days=7", timeout=15)

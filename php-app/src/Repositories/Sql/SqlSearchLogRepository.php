@@ -176,9 +176,15 @@ final class SqlSearchLogRepository implements SearchLogRepositoryInterface
 
     public function dailyTrend(int $days = 14): array
     {
+        if ($days <= 0) {
+            // Toàn bộ lịch sử: gom nhóm theo tuần (9 tuần gần nhất hoặc từ bản ghi sớm nhất)
+            $stmt = $this->pdo->query('SELECT created_at, result_count FROM search_logs ORDER BY created_at ASC');
+            $rows = $stmt !== false ? $stmt->fetchAll() : [];
+            return self::buildWeeklyBuckets($rows, 9);
+        }
+
         $days = max(1, min(90, $days));
-        $startTs = strtotime('-' . ($days - 1) . ' days 00:00:00');
-        $since = date('Y-m-d 00:00:00', $startTs !== false ? $startTs : time());
+        $since = $this->sinceDateTime($days);
 
         $stmt = $this->pdo->prepare(
             'SELECT created_at, result_count FROM search_logs WHERE created_at >= :since ORDER BY created_at ASC'
@@ -211,8 +217,11 @@ final class SqlSearchLogRepository implements SearchLogRepositoryInterface
 
     private function sinceDateTime(int $days): string
     {
-        $ts = strtotime('-' . max(1, $days) . ' days');
-        return date('Y-m-d H:i:s', $ts !== false ? $ts : time());
+        // Căn mốc 00:00:00 của ngày đầu tiên trong chuỗi N ngày (vd 7 ngày = từ 6 ngày trước 00:00:00 đến nay)
+        // để tổng KPI khớp chính xác 100% với tổng các cột trên biểu đồ xu hướng.
+        $offset = max(0, $days - 1);
+        $ts = strtotime("-{$offset} days");
+        return date('Y-m-d 00:00:00', $ts !== false ? $ts : time());
     }
 
     /**
@@ -246,5 +255,70 @@ final class SqlSearchLogRepository implements SearchLogRepositoryInterface
         }
 
         return array_values($buckets);
+    }
+
+    /**
+     * Gom nhóm theo từng cửa sổ 7 ngày (tuần) cho chế độ "Tất cả".
+     * @param list<array> $rows
+     * @return list<array{date:string,label:string,total:int,zero_count:int}>
+     */
+    public static function buildWeeklyBuckets(array $rows, int $weeks = 9): array
+    {
+        $weeks = max(4, min(16, $weeks));
+        $todayEnd = strtotime(date('Y-m-d 23:59:59')) ?: time();
+        $buckets = [];
+
+        for ($w = $weeks - 1; $w >= 0; $w--) {
+            $endDayOffset = $w * 7;
+            $startDayOffset = $endDayOffset + 6;
+            $startTs = strtotime("-{$startDayOffset} days");
+            $endTs = strtotime("-{$endDayOffset} days");
+            $startKey = date('Y-m-d', $startTs !== false ? $startTs : $todayEnd);
+            $endKey = date('Y-m-d', $endTs !== false ? $endTs : $todayEnd);
+            $buckets[] = [
+                'start' => $startKey,
+                'end' => $endKey,
+                'date' => "{$startKey} → {$endKey}",
+                'label' => date('d/m', $startTs !== false ? $startTs : $todayEnd),
+                'total' => 0,
+                'zero_count' => 0,
+            ];
+        }
+
+        foreach ($rows as $row) {
+            $dayKey = substr((string) ($row['created_at'] ?? ''), 0, 10);
+            if ($dayKey === '') {
+                continue;
+            }
+            $placed = false;
+            foreach ($buckets as &$b) {
+                if ($dayKey >= $b['start'] && $dayKey <= $b['end']) {
+                    $b['total']++;
+                    if ((int) ($row['result_count'] ?? 0) === 0) {
+                        $b['zero_count']++;
+                    }
+                    $placed = true;
+                    break;
+                }
+            }
+            unset($b);
+            // Nếu có bản ghi cũ hơn cửa sổ đầu tiên, gộp vào cột đầu tiên ("Trước đó")
+            if (!$placed && $dayKey < $buckets[0]['start']) {
+                $buckets[0]['total']++;
+                if ((int) ($row['result_count'] ?? 0) === 0) {
+                    $buckets[0]['zero_count']++;
+                }
+            }
+        }
+
+        return array_map(
+            static fn(array $b): array => [
+                'date' => $b['date'],
+                'label' => $b['label'],
+                'total' => $b['total'],
+                'zero_count' => $b['zero_count'],
+            ],
+            $buckets
+        );
     }
 }

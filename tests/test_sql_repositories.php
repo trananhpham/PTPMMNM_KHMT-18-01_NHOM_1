@@ -167,6 +167,8 @@ $zeroQ = $logRepo->zeroResultQueries(10, 30);
 assert_true(count($zeroQ) === 1 && $zeroQ[0]['query_text'] === 'truy vấn không tồn tại xyz', 'SqlSearchLogRepository zeroResultQueries chính xác');
 $trend = $logRepo->dailyTrend(14);
 assert_true(count($trend) === 14 && $trend[13]['total'] === 3 && $trend[13]['zero_count'] === 1, 'SqlSearchLogRepository dailyTrend 14 ngày liên tiếp');
+$trendAll = $logRepo->dailyTrend(0);
+assert_true(count($trendAll) === 9 && $trendAll[8]['total'] === 3, 'SqlSearchLogRepository dailyTrend(0) gom theo 9 tuần');
 assert_true(count($logRepo->recent(10, 30)) === 3, 'SqlSearchLogRepository recent trả đủ bản ghi');
 
 // Xóa ảnh & bộ sưu tập

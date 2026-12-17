@@ -1603,13 +1603,24 @@ table.data-table tbody tr:last-child td {
 
 .analytics-trend-chart {
   display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--trend-cols, 14), minmax(0, 1fr));
   gap: 0.45rem;
   align-items: end;
   padding: 0.85rem 0.65rem 0.4rem;
   border-radius: 1.35rem;
   background: var(--iv-olive);
   border: 1px solid var(--iv-sage);
+}
+.analytics-trend-chart.is-dense {
+  gap: 0.22rem;
+  padding: 0.85rem 0.55rem 0.4rem;
+}
+.analytics-trend-chart.is-dense .trend-bar-track {
+  max-width: 18px;
+  padding: 2px;
+}
+.analytics-trend-chart.is-dense .trend-label {
+  font-size: 0.64rem;
 }
 .trend-col {
   display: flex;

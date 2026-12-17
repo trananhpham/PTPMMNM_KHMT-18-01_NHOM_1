@@ -1,10 +1,17 @@
 <?php
 $days = (int) ($days ?? 30);
+$todayStr = date('d/m/Y');
 $rangeLabel = match ($days) {
-    7 => '7 ngày gần nhất',
-    0 => 'Toàn bộ lịch sử',
-    default => '30 ngày gần nhất',
+    7 => '7 ngày gần nhất (' . date('d/m', strtotime('-6 days')) . ' – ' . $todayStr . ')',
+    0 => 'Toàn bộ lịch sử (tổng hợp theo tuần)',
+    default => '30 ngày gần nhất (' . date('d/m', strtotime('-29 days')) . ' – ' . $todayStr . ')',
 };
+$trendTitle = match ($days) {
+    7 => 'Xu hướng tìm kiếm 7 ngày gần nhất',
+    0 => 'Xu hướng tìm kiếm toàn bộ lịch sử (theo tuần)',
+    default => 'Xu hướng tìm kiếm 30 ngày gần nhất',
+};
+$trendCount = max(1, count($dailyTrend ?? []));
 $maxTrend = 1;
 foreach (($dailyTrend ?? []) as $dayRow) {
     if ((int) ($dayRow['total'] ?? 0) > $maxTrend) {
@@ -83,13 +90,13 @@ $oriMeta = [
   </article>
 </section>
 
-<!-- Biểu đồ xu hướng 14 ngày (HTML/CSS thuần, không CDN ngoài) -->
+<!-- Biểu đồ xu hướng động theo khoảng thời gian chọn (7 ngày / 30 ngày / Toàn bộ theo tuần) -->
 <section class="panel" aria-labelledby="trend-heading">
   <div class="analytics-section-head">
     <div>
-      <h2 id="trend-heading" style="margin:0;font-size:1.08rem;">Xu hướng tìm kiếm 14 ngày gần nhất</h2>
+      <h2 id="trend-heading" style="margin:0;font-size:1.08rem;"><?= e($trendTitle) ?></h2>
       <p style="margin:0.2rem 0 0;font-size:0.84rem;color:var(--iv-muted);">
-        So sánh tổng lượt tìm kiếm mỗi ngày (xanh đậm Forest) và lượt 0 kết quả (nâu cam cảnh báo).
+        So sánh tổng lượt tìm kiếm (xanh đậm Forest) và lượt 0 kết quả (nâu cam cảnh báo) trong <strong><?= e($rangeLabel) ?></strong>.
       </p>
     </div>
     <div class="analytics-legend">
@@ -98,8 +105,8 @@ $oriMeta = [
     </div>
   </div>
 
-  <div class="analytics-trend-chart" role="img" aria-label="Biểu đồ cột số lượt tìm kiếm trong 14 ngày gần nhất">
-    <?php foreach (($dailyTrend ?? []) as $day): ?>
+  <div class="analytics-trend-chart <?= $trendCount > 16 ? 'is-dense' : '' ?>" style="--trend-cols:<?= (int) $trendCount ?>;" role="img" aria-label="<?= e($trendTitle) ?>">
+    <?php foreach (($dailyTrend ?? []) as $idx => $day): ?>
       <?php
         $tot = (int) ($day['total'] ?? 0);
         $zero = (int) ($day['zero_count'] ?? 0);
@@ -108,9 +115,10 @@ $oriMeta = [
         $zeroRatio = $tot > 0 ? (int) round(($zero / $tot) * 100) : 0;
         $hitRatio = max(0, 100 - $zeroRatio);
         $tip = sprintf('%s: %d lượt (%d có kết quả, %d không có kết quả)', (string) $day['date'], $tot, $hit, $zero);
+        $showLabel = ($trendCount <= 16) || ($idx % 3 === 0) || ($idx === $trendCount - 1);
       ?>
       <div class="trend-col" title="<?= e($tip) ?>">
-        <span class="trend-val"><?= $tot > 0 ? $tot : '' ?></span>
+        <span class="trend-val"><?= ($tot > 0 && ($trendCount <= 16 || $tot >= max(2, (int) floor($maxTrend * 0.4)))) ? $tot : '' ?></span>
         <div class="trend-bar-track">
           <div class="trend-bar-stack <?= $tot === 0 ? 'is-empty' : '' ?>" style="height:<?= $totalPct ?>%;">
             <?php if ($zero > 0): ?>
@@ -121,7 +129,7 @@ $oriMeta = [
             <?php endif; ?>
           </div>
         </div>
-        <span class="trend-label"><?= e((string) $day['label']) ?></span>
+        <span class="trend-label"><?= $showLabel ? e((string) $day['label']) : '&nbsp;' ?></span>
       </div>
     <?php endforeach; ?>
   </div>

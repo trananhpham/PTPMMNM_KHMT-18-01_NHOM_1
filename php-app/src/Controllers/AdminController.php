@@ -838,7 +838,7 @@ final class AdminController
             $summary = $this->repos->searchLogs->summary($daysParam);
             $topQueries = $this->repos->searchLogs->topQueries(15, $daysParam);
             $zeroQueries = $this->repos->searchLogs->zeroResultQueries(15, $daysParam);
-            $dailyTrend = $this->repos->searchLogs->dailyTrend(14);
+            $dailyTrend = $this->repos->searchLogs->dailyTrend($daysParam);
         } catch (Throwable $e) {
             $analyticsWarning = 'Chưa đọc được nhật ký tìm kiếm: ' . $e->getMessage();
         }
