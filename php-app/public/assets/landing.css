@@ -208,6 +208,7 @@ body.fs-body {
   margin-left: 0.16em;
   vertical-align: baseline;
   max-width: 100%;
+  min-height: 1.12em;
 }
 
 .hero-tw-sizer {
@@ -215,7 +216,8 @@ body.fs-body {
   visibility: hidden;
   pointer-events: none;
   white-space: nowrap;
-  padding-right: 0.12em;
+  padding-right: 0.14em;
+  user-select: none;
 }
 
 .hero-tw-live {
@@ -247,11 +249,22 @@ body.fs-body {
 }
 
 @media (max-width: 639px) {
+  #yohaku-hero-heading {
+    font-size: clamp(1.52rem, 6.4vw, 1.95rem);
+  }
   .hero-tw-slot {
-    display: block;
+    /* MUST stay display: grid (NOT block!) so .hero-tw-sizer & .hero-tw-live
+       overlap in grid-area 1/1 -> 0px vertical layout shift on iPhone/Mobile! */
+    display: grid;
+    width: 100%;
     margin-left: 0;
-    margin-top: 0.1em;
-    justify-items: center;
+    margin-top: 0.08em;
+    place-items: center;
+    height: 1.22em;
+    overflow: hidden;
+  }
+  .hero-tw-sizer {
+    padding-right: 0;
   }
   .hero-tw-live {
     text-align: center;

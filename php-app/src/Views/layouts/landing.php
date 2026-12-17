@@ -40,7 +40,7 @@ $navCollections = $collections ?? [];
       }
     };
   </script>
-  <link rel="stylesheet" href="/assets/landing.css?v=15">
+  <link rel="stylesheet" href="/assets/landing.css?v=16">
   <link rel="stylesheet" href="/assets/arch-showcase.css?v=3">
   <link rel="stylesheet" href="/assets/folder-albums.css?v=7">
   <link rel="stylesheet" href="/assets/editorial-footer.css?v=2">
