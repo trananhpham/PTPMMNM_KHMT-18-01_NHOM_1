@@ -374,15 +374,55 @@ a {
   background: radial-gradient(circle, rgba(1, 71, 46, 0.14) 0%, rgba(1, 71, 46, 0) 70%);
   animation-duration: 21s;
 }
-.fs-ambient-ring {
+@keyframes fsWaveFlowLeft {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-25%, -8px, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes fsWaveFlowRight {
+  0%   { transform: translate3d(-50%, 0, 0); }
+  50%  { transform: translate3d(-25%, 9px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.fs-hero-waves {
   position: absolute;
-  top: 46%;
-  left: 50%;
-  width: clamp(460px, 56vw, 820px);
-  height: clamp(460px, 56vw, 820px);
-  color: var(--fs-forest);
-  opacity: 0.11;
-  animation: fsRingSpin 95s linear infinite;
+  top: 22%;
+  left: 0;
+  right: 0;
+  height: clamp(220px, 34vh, 340px);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+}
+.fs-wave-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  will-change: transform;
+}
+.fs-wave-1 {
+  animation: fsWaveFlowLeft 16s linear infinite;
+  filter: drop-shadow(0 6px 14px rgba(1, 71, 46, 0.16));
+}
+.fs-wave-2 {
+  animation: fsWaveFlowRight 21s linear infinite;
+  filter: drop-shadow(0 4px 12px rgba(254, 250, 224, 0.55));
+}
+.fs-wave-3 {
+  animation: fsWaveFlowLeft 13s linear infinite;
+}
+.fs-wave-4 {
+  animation: fsWaveFlowRight 27s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-wave-layer {
+    animation: none;
+  }
 }
 
 .fs-hero-stage {

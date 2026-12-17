@@ -25,17 +25,54 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
      SECTION 1: HERO (100vh, Sage #ccd5ae + Living Organic Atmosphere)
      ====================================================================== -->
 <section class="fs-hero" id="hero-top" aria-labelledby="fs-hero-heading">
-  <!-- Living Organic Background Atmosphere (soft drifting botanical glows + slow editorial rings) -->
+  <!-- Living Organic Background Atmosphere (soft drifting botanical glows + flowing wave ribbons) -->
   <div class="fs-hero-ambient" aria-hidden="true">
     <span class="fs-ambient-orb fs-ambient-orb-1"></span>
     <span class="fs-ambient-orb fs-ambient-orb-2"></span>
     <span class="fs-ambient-orb fs-ambient-orb-3"></span>
-    <svg class="fs-ambient-ring" viewBox="0 0 600 600" fill="none">
-      <circle cx="300" cy="300" r="245" stroke="currentColor" stroke-width="1" stroke-dasharray="6 10" />
-      <circle cx="300" cy="300" r="190" stroke="currentColor" stroke-width="0.75" opacity="0.55" />
-      <line x1="300" y1="20" x2="300" y2="580" stroke="currentColor" stroke-width="0.6" opacity="0.28" />
-      <line x1="20" y1="300" x2="580" y2="300" stroke="currentColor" stroke-width="0.6" opacity="0.28" />
-    </svg>
+
+    <div class="fs-hero-waves">
+      <svg class="fs-wave-layer fs-wave-1" viewBox="0 0 2880 260" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="fsWaveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#01472e" stop-opacity="0.18" />
+            <stop offset="25%" stop-color="#01472e" stop-opacity="0.58" />
+            <stop offset="50%" stop-color="#01472e" stop-opacity="0.18" />
+            <stop offset="75%" stop-color="#01472e" stop-opacity="0.58" />
+            <stop offset="100%" stop-color="#01472e" stop-opacity="0.18" />
+          </linearGradient>
+        </defs>
+        <path d="M0,130 C240,46 480,214 720,130 C960,46 1200,214 1440,130 C1680,46 1920,214 2160,130 C2400,46 2640,214 2880,130" stroke="url(#fsWaveGrad1)" stroke-width="2.6" stroke-linecap="round" />
+      </svg>
+
+      <svg class="fs-wave-layer fs-wave-2" viewBox="0 0 2880 260" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="fsWaveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#fefae0" stop-opacity="0.25" />
+            <stop offset="25%" stop-color="#fefae0" stop-opacity="0.92" />
+            <stop offset="50%" stop-color="#fefae0" stop-opacity="0.25" />
+            <stop offset="75%" stop-color="#fefae0" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#fefae0" stop-opacity="0.25" />
+          </linearGradient>
+        </defs>
+        <path d="M0,145 C240,222 480,68 720,145 C960,222 1200,68 1440,145 C1680,222 1920,68 2160,145 C2400,222 2640,68 2880,145" stroke="url(#fsWaveGrad2)" stroke-width="3.2" stroke-linecap="round" />
+      </svg>
+
+      <svg class="fs-wave-layer fs-wave-3" viewBox="0 0 2880 260" preserveAspectRatio="none" fill="none">
+        <path d="M0,115 C180,58 360,172 540,115 C720,58 900,172 1080,115 C1260,58 1440,172 1620,115 C1800,58 1980,172 2160,115 C2340,58 2520,172 2700,115 C2760,96 2820,96 2880,115" stroke="#01472e" stroke-opacity="0.26" stroke-width="1.6" stroke-dasharray="10 12" stroke-linecap="round" />
+      </svg>
+
+      <svg class="fs-wave-layer fs-wave-4" viewBox="0 0 2880 260" preserveAspectRatio="none" fill="none">
+        <defs>
+          <linearGradient id="fsWaveFill" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#fefae0" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#01472e" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        <path d="M0,152 C360,72 720,218 1080,136 C1260,95 1350,152 1440,152 C1800,72 2160,218 2520,136 C2700,95 2790,152 2880,152 L2880,260 L0,260 Z" fill="url(#fsWaveFill)" />
+        <path d="M0,152 C360,72 720,218 1080,136 C1260,95 1350,152 1440,152 C1800,72 2160,218 2520,136 C2700,95 2790,152 2880,152" stroke="#01472e" stroke-opacity="0.32" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+    </div>
   </div>
 
   <div class="fs-hero-stage">
@@ -78,11 +115,6 @@ $renderStaggeredWord = static function (string $word, int $startIndex = 0): stri
 
     <!-- Centerpiece: Massive Anton Staggered Display Typography -->
     <div class="fs-hero-center">
-      <div class="fs-hero-eyebrow">
-        <span class="fs-pulse-dot" aria-hidden="true"></span>
-        <span>FIT4111 · ĐỀ TÀI 21 · <?= (int) $totalPublished ?> ẢNH · SIGLIP MULTILINGUAL AI</span>
-      </div>
-
       <h1 id="fs-hero-heading" class="fs-hero-display" aria-label="Kho Ảnh AI">
         <span class="fs-display-line"><?= $renderStaggeredWord('KHO ẢNH', 0) ?></span>
       </h1>
