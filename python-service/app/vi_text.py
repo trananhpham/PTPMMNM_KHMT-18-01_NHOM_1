@@ -45,7 +45,8 @@ VI_STOPWORDS: frozenset[str] = frozenset(
 VI_STOPWORDS_ASCII: frozenset[str] = frozenset(strip_accents_vi(w) for w in VI_STOPWORDS)
 
 
-# Nhóm từ đồng nghĩa (2 chiều) phủ 8 chủ đề kho ảnh + từ khóa đời sống phổ biến.
+# Nhóm từ đồng nghĩa THẬT (2 chiều) phủ các chủ đề kho ảnh — tuyệt đối không gộp các khái niệm khác loại
+# (vd: không gộp "phở bò" với "phở gà", không gộp "đèn bàn" với "đèn đường", không gộp "phố cổ" với "đèn lồng").
 VI_SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     # Công nghệ, lớp học, thư viện
     ("laptop", "máy tính xách tay", "macbook", "notebook"),
@@ -53,58 +54,122 @@ VI_SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("bảng trắng", "whiteboard", "bảng viết bút lông"),
     ("phòng máy", "phòng máy tính", "phòng lab", "phòng thực hành"),
     ("lớp học", "phòng học", "giảng đường"),
-    ("thư viện", "phòng đọc", "giá sách", "kệ sách"),
-    ("sách", "cuốn sách", "quyển sách", "tủ sách"),
-    ("bút", "cây bút", "bút bi", "bút chì"),
+    ("thư viện", "phòng đọc"),
+    ("giá sách", "kệ sách", "tủ sách"),
+    ("sách", "cuốn sách", "quyển sách"),
+    ("bút", "cây bút"),
     ("sổ tay", "cuốn sổ", "quyển vở", "tập vở"),
     ("điện thoại", "smartphone", "điện thoại di động"),
-    ("máy ảnh", "camera", "ống kính"),
+    ("máy ảnh", "camera"),
     # Giao thông & Đô thị
     ("ô tô", "xe hơi", "xe ô tô", "xe con", "oto"),
     ("xe máy", "xe gắn máy", "mô tô", "xe tay ga", "moto"),
-    ("xe đạp", "đạp xe", "bicycle"),
+    ("xe đạp", "bicycle"),
     ("xe buýt", "xe bus", "bus"),
-    ("tàu hỏa", "xe lửa", "tàu lửa", "đường sắt"),
+    ("tàu hỏa", "xe lửa", "tàu lửa"),
     ("máy bay", "phi cơ", "tàu bay"),
     ("thuyền", "con thuyền", "ghe", "xuồng", "đò"),
     ("đường phố", "con phố", "phố phường", "đại lộ"),
     ("tòa nhà", "cao ốc", "nhà cao tầng", "chung cư"),
-    ("cầu", "cây cầu", "cầu vượt", "cầu gỗ"),
+    ("cầu", "cây cầu"),
     # Ẩm thực Việt Nam & Đồ uống
-    ("cà phê", "cafe", "coffee", "cốc cà phê", "ly cà phê"),
+    ("cà phê", "cafe", "coffee"),
+    ("cốc cà phê", "ly cà phê", "tách cà phê"),
     ("cốc", "ly", "tách"),
-    ("phở", "phở bò", "phở gà", "bát phở", "tô phở"),
+    ("bát", "tô"),
+    ("bát phở", "tô phở"),
+    ("bát bún", "tô bún"),
     ("bánh mì", "bánh mỳ", "ổ bánh mì"),
-    ("bún", "bún chả", "bún bò", "bún riêu", "tô bún"),
-    ("cơm", "cơm tấm", "đĩa cơm", "bữa cơm"),
-    ("trà", "tách trà", "trà đá", "trà sữa", "chè"),
+    ("đĩa cơm", "bát cơm", "suất cơm"),
+    ("tách trà", "ly trà", "chén trà"),
     ("ẩm thực", "món ăn", "đồ ăn", "thức ăn"),
     ("nhà ăn", "căng tin", "căn tin", "quán ăn", "nhà hàng"),
     # Động vật & Thiên nhiên
-    ("chó", "cún", "chú chó", "con chó", "chó con"),
-    ("mèo", "chú mèo", "con mèo", "mèo con"),
-    ("chim", "chú chim", "con chim", "cánh chim"),
-    ("cá", "đàn cá", "cá koi", "bể cá"),
-    ("bướm", "con bướm", "cánh bướm"),
+    ("chó", "cún", "chú chó", "con chó"),
+    ("mèo", "chú mèo", "con mèo"),
+    ("chim", "chú chim", "con chim"),
+    ("cá", "đàn cá"),
+    ("bướm", "con bướm"),
     ("biển", "bãi biển", "bờ biển", "đại dương"),
     ("núi", "đồi núi", "dãy núi", "rừng núi"),
     ("hồ", "mặt hồ", "hồ nước"),
     ("sông", "dòng sông", "bờ sông"),
-    ("hoa", "bông hoa", "đóa hoa", "vườn hoa"),
-    ("cây", "cây xanh", "hàng cây", "rừng cây"),
+    ("hoa", "bông hoa", "đóa hoa"),
+    ("cây", "cây xanh", "hàng cây"),
     ("hoàng hôn", "chiều tà", "mặt trời lặn"),
     ("bình minh", "mặt trời mọc", "sáng sớm"),
     # Kiến trúc, khuôn viên & Đời sống
-    ("chùa", "ngôi chùa", "đền chùa", "miếu", "đình"),
-    ("phố cổ", "hội an", "đèn lồng"),
-    ("khuôn viên", "sân trường", "đại học", "campus"),
-    ("hội trường", "khán phòng", "sân khấu"),
-    ("ghế", "ghế ngồi", "ghế gỗ", "ghế xoay", "sofa"),
-    ("bàn", "bàn gỗ", "bàn học", "bàn làm việc"),
-    ("đèn", "đèn bàn", "đèn lồng", "đèn đường", "ánh đèn"),
-    ("đồng hồ", "đồng hồ đeo tay", "đồng hồ treo tường"),
-    ("cửa sổ", "khung cửa", "ban công"),
+    ("chùa", "ngôi chùa", "đền chùa"),
+    ("khuôn viên", "sân trường", "campus"),
+    ("hội trường", "khán phòng"),
+    ("ghế", "ghế ngồi"),
+    ("sofa", "ghế sofa", "ghế sô pha"),
+    ("bàn học", "bàn làm việc"),
+    ("đèn bàn", "đèn học"),
+    ("cửa sổ", "khung cửa sổ"),
 )
+
+
+_CONJ_ACCENTED_RE = re.compile(r"\s+(?:có|với|và|kèm|cùng)\s+", flags=re.IGNORECASE)
+# Với câu không dấu, tránh cắt nhầm các cụm danh từ ghép phổ biến như
+# "pho co", "nha co", "lang co", "do co", "banh kem", "co gai", "co giao", "co dien", "cung dien".
+_CONJ_UNACCENTED_RE = re.compile(
+    r"(?:"
+    r"(?<!\bpho)(?<!\bnha)(?<!\blang)(?<!\bdo)\s+\bco\b(?!\s+(?:gai|giao|dien|kinh)\b)\s+"
+    r"|\s+\b(?:voi|va)\b\s+"
+    r"|(?<!\bbanh)\s+\bkem\b\s+"
+    r"|\s+\bcung\b(?!\s+dien\b)\s+"
+    r")",
+    flags=re.IGNORECASE,
+)
+_NEG_ACCENTED_RE = re.compile(r"\s+(?:không\s+có|chưa\s+có|không\s+chứa)\s+", flags=re.IGNORECASE)
+_NEG_UNACCENTED_RE = re.compile(r"\s+(?:khong\s+co|chua\s+co|khong\s+chua)\s+", flags=re.IGNORECASE)
+_NEG_SUB_ACCENTED_RE = re.compile(r"\s+(?:và|hoặc|,)\s+", flags=re.IGNORECASE)
+_NEG_SUB_UNACCENTED_RE = re.compile(r"\s+(?:va|hoac|,)\s+", flags=re.IGNORECASE)
+
+
+def decompose_vietnamese_attributes(query: str) -> list[str]:
+    """Tách câu mô tả tiếng Việt đa thuộc tính theo từ nối tự nhiên (phân biệt câu có dấu & không dấu).
+
+    - Câu có dấu: chỉ tách theo từ nối có dấu ('có', 'với', 'và', 'kèm', 'cùng') để không cắt nhầm
+      các từ như 'bánh kem', 'cung điện', 'nhà cổ'.
+    - Câu không dấu: tách theo từ nối không dấu kèm bảo vệ cụm danh từ ghép phổ biến ('pho co', 'banh kem', 'co gai').
+    """
+    cleaned = " ".join(query.strip().split())
+    if not cleaned:
+        return []
+    splitter = _CONJ_ACCENTED_RE if has_vietnamese_accents(cleaned) else _CONJ_UNACCENTED_RE
+    parts = [p.strip(" ,.;:-") for p in splitter.split(cleaned)]
+    parts = [p for p in parts if len(p) >= 3]
+    if len(parts) < 2:
+        return []
+    return parts[:4]
+
+
+def parse_vietnamese_query(query: str) -> tuple[str, list[str], list[str]]:
+    """Tách câu truy vấn tiếng Việt thành (phần khẳng định, các mệnh đề con khẳng định, các mệnh đề phủ định).
+
+    Ví dụ: "phòng máy không có bảng trắng" -> ("phòng máy", [], ["bảng trắng"])
+    """
+    cleaned = " ".join(query.strip().split())
+    if not cleaned:
+        return "", [], []
+    is_accented = has_vietnamese_accents(cleaned)
+    neg_re = _NEG_ACCENTED_RE if is_accented else _NEG_UNACCENTED_RE
+    sub_re = _NEG_SUB_ACCENTED_RE if is_accented else _NEG_SUB_UNACCENTED_RE
+
+    neg_parts = neg_re.split(cleaned)
+    pos_query = neg_parts[0].strip(" ,.;:-") if neg_parts else cleaned
+    negated: list[str] = []
+    for raw_neg in neg_parts[1:]:
+        for sub in sub_re.split(raw_neg):
+            c = sub.strip(" ,.;:-")
+            if len(c) >= 2:
+                negated.append(c)
+
+    effective_pos = pos_query if pos_query else cleaned
+    sub_clauses = decompose_vietnamese_attributes(effective_pos)
+    return effective_pos, sub_clauses, negated[:3]
 
 
 def tokenize_vi_ordered(text: str) -> tuple[str, ...]:
@@ -298,8 +363,7 @@ class PreparedClause:
     items: tuple[_PreparedTokenItem, ...]
     exact_den: float
     ascii_den: float
-    content_bi: frozenset[str]
-    content_abi: frozenset[str]
+    content_bi_spans: tuple[tuple[int, str, str], ...]
     synonym_spans: tuple[tuple[tuple[int, ...], tuple[_CompiledPhrase, ...]], ...]
     use_bm25_tf: bool
 
@@ -359,10 +423,19 @@ def prepare_clause(
 
         items.append(_PreparedTokenItem(idx, tok, a_tok, w_e, w_a, typos, allow_scan))
 
-    q_bigrams = extract_bigrams(q_tokens)
-    q_ascii_bigrams = extract_bigrams(q_ascii)
-    content_bi = frozenset(bg for bg in q_bigrams if not all(w in VI_STOPWORDS for w in bg.split()))
-    content_abi = frozenset(bg for bg in q_ascii_bigrams if not all(w in VI_STOPWORDS_ASCII for w in bg.split()))
+    content_bi_spans: list[tuple[int, str, str]] = []
+    seen_bi: set[str] = set()
+    for i in range(len(q_tokens) - 1):
+        t1, t2 = q_tokens[i], q_tokens[i + 1]
+        a1 = q_ascii[i] if i < len(q_ascii) else strip_accents_vi(t1)
+        a2 = q_ascii[i + 1] if (i + 1) < len(q_ascii) else strip_accents_vi(t2)
+        if t1 in VI_STOPWORDS and t2 in VI_STOPWORDS:
+            continue
+        bg = f"{t1} {t2}"
+        if bg in seen_bi:
+            continue
+        seen_bi.add(bg)
+        content_bi_spans.append((i, bg, f"{a1} {a2}"))
 
     # Quét sẵn các cụm n-gram (4..1) của câu truy vấn có trong từ điển đồng nghĩa (chỉ chạy 1 lần!)
     source_tokens = q_tokens if q_accented else q_ascii
@@ -384,8 +457,7 @@ def prepare_clause(
         items=tuple(items),
         exact_den=exact_den,
         ascii_den=ascii_den,
-        content_bi=content_bi,
-        content_abi=content_abi,
+        content_bi_spans=tuple(content_bi_spans),
         synonym_spans=tuple(syn_spans),
         use_bm25_tf=idf_exact is not None,
     )
@@ -497,22 +569,18 @@ def _score_prepared_clause(pc: PreparedClause, doc: PreprocessedDoc, avg_dl: flo
     else:
         unigram_score = exact_score if exact_score >= 0.94 * ascii_score else 0.94 * ascii_score
 
-    # 3. Bigram phrase bonus
-    if pc.content_bi or pc.content_abi:
-        bi_exact = (len(pc.content_bi & doc.full_bigrams) / len(pc.content_bi)) if pc.content_bi else 0.0
-        bi_ascii = (len(pc.content_abi & doc.full_ascii_bigrams) / len(pc.content_abi)) if pc.content_abi else 0.0
-        if pc.query_has_accents:
-            bi_score = bi_exact if bi_exact >= 0.20 * bi_ascii else 0.20 * bi_ascii
-        else:
-            bi_score = bi_exact if bi_exact >= 0.94 * bi_ascii else 0.94 * bi_ascii
-
-        if syn_matched and bi_score < 0.75:
-            syn_bi_hits = sum(
-                1 for i in range(pc.q_len - 1) if i in syn_matched and (i + 1) in syn_matched
-            )
-            if syn_bi_hits > 0:
-                bi_score = max(bi_score, 0.75 * (syn_bi_hits / max(1, len(pc.content_bi))))
-
+    # 3. Bigram phrase bonus (cộng dồn công bằng bigram khớp trực tiếp + bigram đồng nghĩa không trùng lặp)
+    if pc.content_bi_spans:
+        ascii_factor = 0.20 if pc.query_has_accents else 0.94
+        bi_credit = 0.0
+        for pos, bg, abg in pc.content_bi_spans:
+            if bg in doc.full_bigrams:
+                bi_credit += 1.0
+            elif syn_matched and pos in syn_matched and (pos + 1) in syn_matched:
+                bi_credit += 0.75
+            elif abg in doc.full_ascii_bigrams:
+                bi_credit += ascii_factor
+        bi_score = bi_credit / len(pc.content_bi_spans)
         base_score = 0.82 * unigram_score + 0.18 * bi_score
     else:
         base_score = unigram_score

@@ -205,3 +205,100 @@ def test_text_embedding_lru_cache_hits_eviction_and_immutability():
     assert stats["misses"] == 2
 
 
+def test_synonyms_do_not_conflate_distinct_co_hyponyms():
+    """Đồng nghĩa 2 chiều chỉ giữ đồng nghĩa thật, không đánh đồng món ăn/đồ vật khác loại."""
+    # Phở gà KHÔNG được khớp đồng nghĩa cao với phở bò; bún chả KHÔNG khớp bún bò/bún riêu
+    pho_ga_vs_bo = _clause_lexical_score("phở gà", [], "Bát phở bò tái nạm nóng hổi")
+    pho_bo_vs_bo = _clause_lexical_score("bát phở bò", [], "Tô phở bò tái nạm nóng hổi")
+    assert pho_bo_vs_bo >= 0.90
+    assert pho_ga_vs_bo < 0.65
+
+    bun_cha_vs_bo = _clause_lexical_score("bún chả", [], "Tô bún bò Huế cay nồng")
+    assert bun_cha_vs_bo < 0.65
+
+    # Đèn bàn KHÔNG được đồng nghĩa với đèn đường hay đèn lồng; nhưng khớp tốt với 'đèn học'
+    den_ban_vs_duong = _clause_lexical_score("đèn bàn", [], "Ánh đèn đường rực rỡ trên đại lộ")
+    den_ban_vs_hoc = _clause_lexical_score("đèn bàn", [], "Góc học tập có đèn học sáng")
+    assert den_ban_vs_hoc >= 0.78
+    assert den_ban_vs_duong < 0.65
+
+    # Phố cổ KHÔNG được đồng nghĩa với đèn lồng (phải tách bạch để tránh khớp sai 2 thuộc tính)
+    pho_co_vs_den_long = _clause_lexical_score("đèn lồng", [], "Khu phố cổ mái ngói rêu phong")
+    assert pho_co_vs_den_long <= 0.10
+
+
+def test_accent_aware_attribute_and_negation_parser():
+    """Bộ tách mệnh đề nhận diện dấu: không cắt nhầm 'bánh kem', 'cung điện', 'pho co', 'co gai'."""
+    from app.vi_text import decompose_vietnamese_attributes, parse_vietnamese_query
+
+    # Câu có dấu: không cắt nhầm chữ 'kem', 'cung', 'cổ'
+    assert decompose_vietnamese_attributes("bánh kem dâu tây") == []
+    assert decompose_vietnamese_attributes("cung điện Huế cổ kính") == []
+    assert decompose_vietnamese_attributes("nhà cổ mái ngói rêu phong") == []
+    assert decompose_vietnamese_attributes("phòng máy có bảng trắng") == ["phòng máy", "bảng trắng"]
+
+    # Câu không dấu: bảo vệ cụm ghép phổ biến nhưng vẫn tách đúng từ nối đa thuộc tính
+    assert decompose_vietnamese_attributes("pho co hoi an") == []
+    assert decompose_vietnamese_attributes("banh kem dau tay") == []
+    assert decompose_vietnamese_attributes("anh co gai ao dai") == []
+    assert decompose_vietnamese_attributes("pho co hoi an co den long") == ["pho co hoi an", "den long"]
+    assert decompose_vietnamese_attributes("phong may co bang trang") == ["phong may", "bang trang"]
+
+    # Phủ định cả có dấu & không dấu
+    assert parse_vietnamese_query("phòng máy không có bảng trắng") == ("phòng máy", [], ["bảng trắng"])
+    assert parse_vietnamese_query("phong may khong co bang trang") == ("phong may", [], ["bang trang"])
+
+
+def test_small_collection_zscore_anchored_to_global_vault():
+    """Lọc theo bộ sưu tập con nhỏ vẫn neo Z-score theo phân phối toàn kho (không tự rớt ảnh đúng & không lọt nhiễu)."""
+    store = VectorIndexStore()
+    docs = [
+        # 3 ảnh đều đúng chủ đề phòng máy có bảng trắng
+        ("lab-1", [0.96, 0.04, 0.0, 0.0], "Phòng máy tính có bảng trắng lớn"),
+        ("lab-2", [0.92, 0.08, 0.0, 0.0], "Phòng máy tính thực hành có bảng trắng"),
+        ("lab-3", [0.89, 0.11, 0.0, 0.0], "Phòng máy sinh viên có bảng trắng treo tường"),
+        # 7 ảnh thuộc chủ đề khác trong toàn kho
+        ("other-1", [0.05, 0.95, 0.0, 0.0], "Bát phở bò nóng hổi thơm ngon"),
+        ("other-2", [0.04, 0.94, 0.02, 0.0], "Bánh mì kẹp thịt giòn rụm"),
+        ("other-3", [0.02, 0.92, 0.06, 0.0], "Tô bún chả Hà Nội"),
+        ("other-4", [0.01, 0.05, 0.95, 0.0], "Bãi biển cát trắng và hàng dừa"),
+        ("other-5", [0.02, 0.02, 0.94, 0.02], "Vịnh Hạ Long có núi đá và thuyền"),
+        ("other-6", [0.01, 0.01, 0.05, 0.96], "Con mèo đang ngủ cuộn tròn"),
+        ("other-7", [0.02, 0.01, 0.04, 0.95], "Chú chó chạy trên bãi cỏ xanh"),
+    ]
+    store.bulk_load([(i, v, v, txt) for i, v, txt in docs])
+
+    q = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+
+    # A. Lọc riêng bộ sưu tập 3 ảnh phòng máy -> cả 3 ảnh đúng đều được giữ lại (không bị Z-score cục bộ đẩy xuống < 0)
+    _, lab_res = store.search(
+        query_vector=q,
+        prob_fn=_dummy_prob,
+        query_text="phòng máy có bảng trắng",
+        sub_clauses=["phòng máy", "bảng trắng"],
+        candidate_ids=["lab-1", "lab-2", "lab-3"],
+        top_k=10,
+        mode="hybrid",
+        alpha=0.65,
+        min_hybrid_score=0.85,
+        apply_threshold=True,
+    )
+    assert [r["image_id"] for r in lab_res] == ["lab-1", "lab-2", "lab-3"]
+
+    # B. Lọc riêng bộ sưu tập 3 ảnh ẩm thực nhưng tìm 'phòng máy có bảng trắng' -> 0 ảnh nhiễu lọt qua
+    _, food_res = store.search(
+        query_vector=q,
+        prob_fn=_dummy_prob,
+        query_text="phòng máy có bảng trắng",
+        sub_clauses=["phòng máy", "bảng trắng"],
+        candidate_ids=["other-1", "other-2", "other-3"],
+        top_k=10,
+        mode="hybrid",
+        alpha=0.65,
+        min_hybrid_score=0.85,
+        apply_threshold=True,
+    )
+    assert food_res == []
+
+
+

@@ -40,6 +40,84 @@ def _clause_lexical_score(query: str, sub_clauses: list[str], meta_text: str) ->
     return clause_lexical_score_doc(query, sub_clauses, doc)
 
 
+# Bộ trọng số 3 tầng (tập trung tại 1 chỗ để minh bạch & dễ giải trình):
+# - Tầng 1 (Hội mờ đa thuộc tính): 40% câu đầy đủ + 60% min(các mệnh đề con)
+# - Tầng 2 (Nhánh Metadata):       35% dense vector mô tả + 65% từ vựng BM25/Bigram/Đồng nghĩa
+# - Tầng 3 (Phạt phủ định Z-score): 0.65 * z_vision_neg + 1.40 * lex_neg
+FULL_QUERY_WEIGHT = 0.40
+MIN_SUBCLAUSE_WEIGHT = 0.60
+META_DENSE_WEIGHT = 0.35
+META_LEXICAL_WEIGHT = 0.65
+NEG_VISION_PENALTY_Z = 0.65
+NEG_LEXICAL_PENALTY_Z = 1.40
+EXACT_LEX_KEEP_MIN = 0.86
+EXACT_LEX_KEEP_SCORE_FLOOR = 0.58
+
+
+def _compute_vision_branch_scores(
+    matrix: np.ndarray,
+    q_arr: np.ndarray,
+    norm_subs: list[np.ndarray],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Tính điểm cosine đầy đủ và điểm hội mờ (Gödel t-norm min) cho nhánh thị giác."""
+    full_scores = matrix @ q_arr
+    if len(norm_subs) >= 2:
+        sub_stack = np.stack([matrix @ sv for sv in norm_subs], axis=0)
+        combined = FULL_QUERY_WEIGHT * full_scores + MIN_SUBCLAUSE_WEIGHT * np.min(sub_stack, axis=0)
+        return full_scores, combined
+    return full_scores, full_scores
+
+
+def _compute_meta_branch_scores(
+    items: list[VectorRecord],
+    meta_matrix: np.ndarray,
+    has_meta: np.ndarray,
+    q_arr: np.ndarray,
+    norm_subs: list[np.ndarray],
+    prepared_pos: object | None,
+) -> tuple[list[float | None], list[float], list[float]]:
+    """Tính điểm nhánh Metadata (dense vector + BM25/Bigram lexical)."""
+    if meta_matrix.shape[1] == q_arr.shape[0]:
+        full_meta_vec = meta_matrix @ q_arr
+        if len(norm_subs) >= 2:
+            sub_meta_stack = np.stack([meta_matrix @ sv for sv in norm_subs], axis=0)
+            dense_meta_vec = FULL_QUERY_WEIGHT * full_meta_vec + MIN_SUBCLAUSE_WEIGHT * np.min(sub_meta_stack, axis=0)
+        else:
+            dense_meta_vec = full_meta_vec
+        has_meta_eff = has_meta
+    else:
+        dense_meta_vec = np.zeros((len(items),), dtype=np.float32)
+        has_meta_eff = np.zeros((len(items),), dtype=bool)
+
+    raw_meta_scores: list[float | None] = []
+    raw_lex_scores: list[float] = []
+    valid_meta_vals: list[float] = []
+
+    for idx, item in enumerate(items):
+        dense_m: float | None = float(dense_meta_vec[idx]) if has_meta_eff[idx] else None
+        lex_m: float | None = (
+            score_prepared_query_on_doc(prepared_pos, item.preprocessed)
+            if prepared_pos is not None and item.preprocessed is not None
+            else None
+        )
+        raw_lex_scores.append(float(lex_m) if lex_m is not None else 0.0)
+
+        if dense_m is not None and lex_m is not None:
+            m_val: float | None = META_DENSE_WEIGHT * dense_m + META_LEXICAL_WEIGHT * lex_m
+        elif dense_m is not None:
+            m_val = dense_m
+        elif lex_m is not None:
+            m_val = lex_m
+        else:
+            m_val = None
+
+        raw_meta_scores.append(m_val)
+        if m_val is not None:
+            valid_meta_vals.append(m_val)
+
+    return raw_meta_scores, raw_lex_scores, valid_meta_vals
+
+
 @dataclass
 class VectorRecord:
     image_id: str
@@ -220,49 +298,37 @@ class VectorIndexStore:
             idf_ascii = self._idf_ascii
             vocab_ascii = self._vocab_ascii
             avg_dl = self._avg_dl
+            all_items = self._records_list
+            all_vision_matrix = self._vision_matrix
+            all_meta_matrix = self._meta_matrix
+            all_has_meta = self._has_meta
 
+            sel: np.ndarray | None = None
             if candidate_ids is not None:
                 pos_list = [self._id_to_pos[cid] for cid in candidate_ids if cid in self._id_to_pos]
                 if not pos_list:
                     return 0, []
                 # Khử trùng ID ứng viên nhưng vẫn giữ thứ tự ổn định
                 sel = np.fromiter(dict.fromkeys(pos_list), dtype=np.int64)
-                items = [self._records_list[int(p)] for p in sel]
-                vision_matrix = self._vision_matrix[sel]
-                meta_matrix = self._meta_matrix[sel]
-                has_meta = self._has_meta[sel]
+                items = [all_items[int(p)] for p in sel]
+                vision_matrix = all_vision_matrix[sel]
+                meta_matrix = all_meta_matrix[sel]
+                has_meta = all_has_meta[sel]
             else:
-                items = self._records_list
-                vision_matrix = self._vision_matrix
-                meta_matrix = self._meta_matrix
-                has_meta = self._has_meta
+                items = all_items
+                vision_matrix = all_vision_matrix
+                meta_matrix = all_meta_matrix
+                has_meta = all_has_meta
 
         if not items:
             return 0, []
 
-        full_vision_scores = vision_matrix @ q_arr
+        # Khi lọc theo bộ sưu tập/ứng viên con nhỏ hơn kho ảnh, neo thống kê Z-score theo PHÂN PHỐI TOÀN KHO
+        # để tránh méo thang điểm (không tự loại ảnh đúng khi cả bộ đều liên quan, và không đẩy nhiễu lên cao).
+        use_global_ref = sel is not None and len(all_items) > len(items) and len(all_items) >= 4
+        ref_size = len(all_items) if use_global_ref else len(items)
 
-        # Nếu truy vấn có >= 2 thuộc tính: kết hợp câu đầy đủ + phép hội mờ (Gödel t-norm min)
-        if len(norm_subs) >= 2:
-            sub_vision_stack = np.stack([vision_matrix @ sv for sv in norm_subs], axis=0)
-            min_sub_vision = np.min(sub_vision_stack, axis=0)
-            vision_scores = 0.40 * full_vision_scores + 0.60 * min_sub_vision
-        else:
-            vision_scores = full_vision_scores
-
-        # Vector hóa hoàn toàn nhánh dense metadata (không lặp np.dot từng ảnh)
-        if meta_matrix.shape[1] == q_arr.shape[0]:
-            full_meta_vec = meta_matrix @ q_arr
-            if len(norm_subs) >= 2:
-                sub_meta_stack = np.stack([meta_matrix @ sv for sv in norm_subs], axis=0)
-                dense_meta_vec = 0.40 * full_meta_vec + 0.60 * np.min(sub_meta_stack, axis=0)
-            else:
-                dense_meta_vec = full_meta_vec
-        else:
-            dense_meta_vec = np.zeros((len(items),), dtype=np.float32)
-            has_meta = np.zeros((len(items),), dtype=bool)
-
-        # Chuẩn bị truy vấn ĐÚNG 1 LẦN trước khi duyệt kho ảnh (tokens, IDF, bigram, đồng nghĩa, typo OOV)
+        # Chuẩn bị truy vấn ĐÚNG 1 LẦN trước khi chấm điểm (tokens, IDF, bigram, đồng nghĩa, typo OOV)
         clauses = sub_clauses or []
         prepared_pos = (
             prepare_query(query_text, clauses, idf_exact, idf_ascii, vocab_ascii, avg_dl)
@@ -270,51 +336,44 @@ class VectorIndexStore:
             else None
         )
 
-        # Kết hợp nhánh dense metadata + BM25/Bigram/Đồng nghĩa trên văn bản đã tách từ sẵn
-        raw_meta_scores: list[float | None] = []
-        raw_lex_scores: list[float] = []
-        valid_meta_vals: list[float] = []
+        # Tầng 1 & 2: Tính điểm nhánh Thị giác + nhánh Metadata (nếu neo toàn kho thì tính 1 lần rồi cắt lát `sel`)
+        if use_global_ref and sel is not None:
+            all_full_v, all_v_scores = _compute_vision_branch_scores(all_vision_matrix, q_arr, norm_subs)
+            full_vision_scores = all_full_v[sel]
+            vision_scores = all_v_scores[sel]
+            v_ref_arr = all_v_scores
 
-        for idx, item in enumerate(items):
-            dense_m: float | None = float(dense_meta_vec[idx]) if has_meta[idx] else None
-            lex_m: float | None = (
-                score_prepared_query_on_doc(prepared_pos, item.preprocessed)
-                if prepared_pos is not None and item.preprocessed is not None
-                else None
+            all_meta_scores, all_lex_scores, valid_meta_vals = _compute_meta_branch_scores(
+                all_items, all_meta_matrix, all_has_meta, q_arr, norm_subs, prepared_pos
             )
-            raw_lex_scores.append(float(lex_m) if lex_m is not None else 0.0)
+            raw_meta_scores = [all_meta_scores[int(p)] for p in sel]
+            raw_lex_scores = [all_lex_scores[int(p)] for p in sel]
+        else:
+            full_vision_scores, vision_scores = _compute_vision_branch_scores(vision_matrix, q_arr, norm_subs)
+            v_ref_arr = vision_scores
 
-            if dense_m is not None and lex_m is not None:
-                m_val = 0.35 * dense_m + 0.65 * lex_m
-            elif dense_m is not None:
-                m_val = dense_m
-            elif lex_m is not None:
-                m_val = lex_m
-            else:
-                m_val = None
-
-            raw_meta_scores.append(m_val)
-            if m_val is not None:
-                valid_meta_vals.append(m_val)
+            raw_meta_scores, raw_lex_scores, valid_meta_vals = _compute_meta_branch_scores(
+                items, meta_matrix, has_meta, q_arr, norm_subs, prepared_pos
+            )
 
         # Khử chênh lệch thang đo (modality gap) giữa cross-modal (ảnh-chữ ~0.0-0.15)
-        # và intra-modal (chữ-chữ ~0.5-0.95) bằng chuẩn hóa z-score -> logistic khi trộn hybrid
-        def _z_norm(arr: np.ndarray) -> np.ndarray:
-            if arr.size < 2:
-                return np.zeros_like(arr, dtype=np.float32)
-            std = float(np.std(arr))
+        # và intra-modal (chữ-chữ ~0.5-0.95) bằng chuẩn hóa Z-score -> logistic khi trộn hybrid
+        def _z_norm_with_ref(target: np.ndarray, ref: np.ndarray) -> np.ndarray:
+            if ref.size < 2:
+                return np.zeros_like(target, dtype=np.float32)
+            std = float(np.std(ref))
             if std < 1e-6:
-                return np.zeros_like(arr, dtype=np.float32)
-            return (arr - float(np.mean(arr))) / std
+                return np.zeros_like(target, dtype=np.float32)
+            return (target - float(np.mean(ref))) / std
 
-        v_z = _z_norm(vision_scores)
+        v_z = _z_norm_with_ref(vision_scores, v_ref_arr)
         if len(valid_meta_vals) >= 2:
             m_mean = float(np.mean(valid_meta_vals))
             m_std = float(np.std(valid_meta_vals))
         else:
             m_mean, m_std = 0.0, 0.0
 
-        # Tính điểm phạt phủ định nếu truy vấn có mệnh đề "không có <thuộc tính>"
+        # Tầng 3: Tính điểm phạt phủ định nếu truy vấn có mệnh đề "không có <thuộc tính>"
         neg_clauses = [c for c in (negated_clauses or []) if c.strip()]
         prepared_negs = [
             prepare_query(nc, [], idf_exact, idf_ascii, vocab_ascii, avg_dl) for nc in neg_clauses
@@ -328,10 +387,15 @@ class VectorIndexStore:
                     norm_negs.append(n_arr / n_norm)
 
         neg_vision_max = np.zeros((len(items),), dtype=np.float32)
+        neg_v_z = np.zeros((len(items),), dtype=np.float32)
         if norm_negs:
-            neg_stack = np.stack([vision_matrix @ nv for nv in norm_negs], axis=0)
-            neg_vision_max = np.max(neg_stack, axis=0)
-        neg_v_z = _z_norm(neg_vision_max) if norm_negs else np.zeros((len(items),), dtype=np.float32)
+            if use_global_ref and sel is not None:
+                all_neg_max = np.max(np.stack([all_vision_matrix @ nv for nv in norm_negs], axis=0), axis=0)
+                neg_vision_max = all_neg_max[sel]
+                neg_v_z = _z_norm_with_ref(neg_vision_max, all_neg_max)
+            else:
+                neg_vision_max = np.max(np.stack([vision_matrix @ nv for nv in norm_negs], axis=0), axis=0)
+                neg_v_z = _z_norm_with_ref(neg_vision_max, neg_vision_max)
 
         scored: list[dict] = []
         for idx, item in enumerate(items):
@@ -352,11 +416,11 @@ class VectorIndexStore:
             elif mode == "meta_only":
                 total = (m_score if m_score is not None else -1.0) - 0.50 * neg_lex
             else:  # hybrid (trộn trên thang chuẩn hóa để tránh nhánh text-text lấn át nhánh ảnh-chữ)
-                if m_score is not None and m_std >= 1e-6 and len(items) >= 2:
+                if m_score is not None and m_std >= 1e-6 and ref_size >= 2:
                     m_z = (m_score - m_mean) / m_std
                     combined_z = alpha * float(v_z[idx]) + (1.0 - alpha) * m_z
                     if norm_negs or neg_clauses:
-                        neg_penalty_z = 0.65 * max(0.0, float(neg_v_z[idx])) + 1.40 * neg_lex
+                        neg_penalty_z = NEG_VISION_PENALTY_Z * max(0.0, float(neg_v_z[idx])) + NEG_LEXICAL_PENALTY_Z * neg_lex
                         combined_z -= neg_penalty_z
                     total = float(1.0 / (1.0 + math.exp(-max(-40.0, min(40.0, combined_z)))))
                     used_hybrid_sigmoid = True
@@ -376,10 +440,14 @@ class VectorIndexStore:
                     if float(full_vision_scores[idx]) < min_score and siglip_prob < min_siglip_prob and (m_score is None or m_score < 0.45):
                         continue
                     if used_hybrid_sigmoid:
-                        max_possible_cap = 1.0 / (1.0 + math.exp(-0.85 * math.sqrt(max(1, len(items) - 1))))
+                        max_possible_cap = 1.0 / (1.0 + math.exp(-0.85 * math.sqrt(max(1, ref_size - 1))))
                         effective_hybrid_min = min(min_hybrid_score, max_possible_cap)
                         # Giữ kết quả khớp trực tiếp từ khóa/đồng nghĩa khi không bị phạt phủ định
-                        exact_lex_keep = (raw_lex_scores[idx] >= 0.86 and neg_lex < 0.20 and total >= 0.58)
+                        exact_lex_keep = (
+                            raw_lex_scores[idx] >= EXACT_LEX_KEEP_MIN
+                            and neg_lex < 0.20
+                            and total >= EXACT_LEX_KEEP_SCORE_FLOOR
+                        )
                         if total < effective_hybrid_min and not exact_lex_keep:
                             continue
 
