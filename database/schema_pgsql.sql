@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE TABLE IF NOT EXISTS collections (
-    id VARCHAR(36) PRIMARY KEY,
+    id VARCHAR(64) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     slug VARCHAR(150) NOT NULL UNIQUE,
     description TEXT NOT NULL DEFAULT '',
@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS collections (
 );
 
 CREATE TABLE IF NOT EXISTS images (
-    id VARCHAR(36) PRIMARY KEY,
-    collection_id VARCHAR(36) NOT NULL REFERENCES collections(id) ON DELETE RESTRICT,
+    id VARCHAR(64) PRIMARY KEY,
+    collection_id VARCHAR(64) NOT NULL REFERENCES collections(id) ON DELETE RESTRICT,
     title VARCHAR(255) NOT NULL,
     description_tags TEXT NOT NULL DEFAULT '',
     file_path VARCHAR(500) NOT NULL,
@@ -49,7 +49,7 @@ CREATE INDEX IF NOT EXISTS idx_images_collection_status ON images(collection_id,
 CREATE INDEX IF NOT EXISTS idx_images_status_index ON images(status, index_status);
 
 CREATE TABLE IF NOT EXISTS image_embeddings (
-    image_id VARCHAR(36) PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
+    image_id VARCHAR(64) PRIMARY KEY REFERENCES images(id) ON DELETE CASCADE,
     model_name VARCHAR(200) NOT NULL,
     embedding_dim INT NOT NULL,
     vision_vector TEXT NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS image_embeddings (
 );
 
 CREATE TABLE IF NOT EXISTS eval_queries (
-    id VARCHAR(36) PRIMARY KEY,
+    id VARCHAR(64) PRIMARY KEY,
     query_text VARCHAR(500) NOT NULL,
     attribute_count SMALLINT NOT NULL DEFAULT 1 CHECK (attribute_count IN (1, 2)),
     author_group VARCHAR(150) NOT NULL DEFAULT 'Nhóm độc lập',
@@ -67,9 +67,9 @@ CREATE TABLE IF NOT EXISTS eval_queries (
 );
 
 CREATE TABLE IF NOT EXISTS eval_query_targets (
-    id VARCHAR(36) PRIMARY KEY,
-    query_id VARCHAR(36) NOT NULL REFERENCES eval_queries(id) ON DELETE CASCADE,
-    image_id VARCHAR(36) NOT NULL REFERENCES images(id) ON DELETE CASCADE,
+    id VARCHAR(64) PRIMARY KEY,
+    query_id VARCHAR(64) NOT NULL REFERENCES eval_queries(id) ON DELETE CASCADE,
+    image_id VARCHAR(64) NOT NULL REFERENCES images(id) ON DELETE CASCADE,
     match_type VARCHAR(20) NOT NULL DEFAULT 'exact' CHECK (match_type IN ('exact', 'partial')),
     UNIQUE (query_id, image_id)
 );
