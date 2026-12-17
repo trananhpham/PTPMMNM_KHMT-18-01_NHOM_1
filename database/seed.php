@@ -98,6 +98,9 @@ while (($row = fgetcsv($fh)) !== false) {
             $colIdsBySlug[$colSlug] = (string) $existingCol['id'];
         } else {
             $newColId = 'col-' . $colSlug;
+            if (strlen($newColId) > 64) {
+                $newColId = 'col-' . substr($colSlug, 0, 48) . '-' . substr(md5($colSlug), 0, 8);
+            }
             $repos->collections->create([
                 'id' => $newColId,
                 'name' => $colName,

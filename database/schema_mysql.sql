@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS collections (
-    id VARCHAR(36) PRIMARY KEY,
+    id VARCHAR(64) PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     slug VARCHAR(150) NOT NULL UNIQUE,
     description TEXT NOT NULL,
@@ -21,8 +21,8 @@ CREATE TABLE IF NOT EXISTS collections (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS images (
-    id VARCHAR(36) PRIMARY KEY,
-    collection_id VARCHAR(36) NOT NULL,
+    id VARCHAR(64) PRIMARY KEY,
+    collection_id VARCHAR(64) NOT NULL,
     title VARCHAR(255) NOT NULL,
     description_tags TEXT NOT NULL,
     file_path VARCHAR(500) NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS images (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS image_embeddings (
-    image_id VARCHAR(36) PRIMARY KEY,
+    image_id VARCHAR(64) PRIMARY KEY,
     model_name VARCHAR(200) NOT NULL,
     embedding_dim INT NOT NULL,
     vision_vector LONGTEXT NOT NULL,
@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS image_embeddings (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS eval_queries (
-    id VARCHAR(36) PRIMARY KEY,
+    id VARCHAR(64) PRIMARY KEY,
     query_text VARCHAR(500) NOT NULL,
     attribute_count TINYINT NOT NULL DEFAULT 1,
     author_group VARCHAR(150) NOT NULL DEFAULT 'Nhom doc lap',
@@ -68,9 +68,9 @@ CREATE TABLE IF NOT EXISTS eval_queries (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS eval_query_targets (
-    id VARCHAR(36) PRIMARY KEY,
-    query_id VARCHAR(36) NOT NULL,
-    image_id VARCHAR(36) NOT NULL,
+    id VARCHAR(64) PRIMARY KEY,
+    query_id VARCHAR(64) NOT NULL,
+    image_id VARCHAR(64) NOT NULL,
     match_type ENUM('exact', 'partial') NOT NULL DEFAULT 'exact',
     UNIQUE KEY uk_eval_target (query_id, image_id),
     CONSTRAINT fk_target_query FOREIGN KEY (query_id) REFERENCES eval_queries(id) ON DELETE CASCADE,

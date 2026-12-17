@@ -173,3 +173,35 @@ def test_bulk_import_zip_csv_and_cleanup():
         adm = s.get(f"{PHP_URL}/admin/images", timeout=10)
         del_csrf = _extract_csrf(adm.text)
         s.post(f"{PHP_URL}/admin/images/{test_id}/delete", data={"_csrf": del_csrf}, timeout=15)
+
+
+def test_batch_reindex_all_and_collection_filter_stability():
+    """Kiểm chứng /admin/reindex-all chạy theo lô (batch) ổn định và lọc bộ sưu tập nhỏ không rớt ảnh đúng / không lọt nhiễu."""
+    s = _login_admin()
+    eval_page = s.get(f"{PHP_URL}/admin/eval", timeout=15)
+    assert eval_page.status_code == 200
+    csrf = _extract_csrf(eval_page.text)
+
+    r_reindex = s.post(
+        f"{PHP_URL}/admin/reindex-all",
+        data={"_csrf": csrf},
+        allow_redirects=True,
+        timeout=120,
+    )
+    assert r_reindex.status_code == 200
+
+    health = requests.get(f"{PHP_URL}/health", timeout=10).json()
+    assert health["python_service"]["indexed_count"] >= 45
+
+    # Lọc vào bộ sưu tập Ẩm thực Việt Nam nhưng tìm 'phòng máy có bảng trắng' -> không lọt ảnh nhiễu
+    cols = requests.get(f"{PHP_URL}/api/public/collections", timeout=10).json().get("collections", [])
+    food_col = next((c["id"] for c in cols if "am-thuc" in str(c.get("id", "")).lower()), None)
+    if food_col:
+        r_food = requests.get(
+            f"{PHP_URL}/api/public/search",
+            params={"q": "phòng máy có bảng trắng", "collection": food_col, "limit": 10},
+            timeout=20,
+        )
+        assert r_food.status_code == 200
+        assert r_food.json()["results"] == [], f"Lọc bộ sưu tập ẩm thực không được trả ảnh nhiễu: {r_food.json()['results']}"
+

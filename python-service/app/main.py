@@ -185,26 +185,63 @@ def load_vectors(req: LoadVectorsRequest):
 
 @app.post("/reindex-all", response_model=ReindexAllResponse, dependencies=[Depends(verify_internal_token)])
 def reindex_all(req: ReindexAllRequest):
+    """Lập chỉ mục lại toàn kho theo lô (Batch Image + Batch Text + 1 lần bulk_load) để tối ưu tốc độ CPU/GPU."""
     t0 = time.perf_counter()
-    store.clear()
+    if not req.items:
+        store.clear()
+        return ReindexAllResponse(
+            status="completed",
+            model_name=engine.model_name,
+            embedding_dim=engine.embedding_dim,
+            indexed=0,
+            failed=0,
+            results=[],
+            errors=[],
+            latency_ms=int((time.perf_counter() - t0) * 1000),
+        )
+
+    # 1. Mã hóa hình ảnh theo lô (cô lập lỗi từng ảnh hỏng nếu có)
+    image_paths = [item.image_path for item in req.items]
+    v_vecs, v_errors = engine.encode_images_batch(image_paths, batch_size=16)
+
+    # 2. Mã hóa toàn bộ metadata không rỗng theo lô (tận dụng LRU cache)
+    meta_indices: list[int] = []
+    meta_texts: list[str] = []
+    for idx, item in enumerate(req.items):
+        if idx in v_vecs and item.metadata_text.strip():
+            meta_indices.append(idx)
+            meta_texts.append(item.metadata_text)
+
+    m_vecs: dict[int, np.ndarray] = {}
+    if meta_texts:
+        for start in range(0, len(meta_texts), 64):
+            chunk_texts = meta_texts[start : start + 64]
+            chunk_indices = meta_indices[start : start + 64]
+            encoded_m = engine.encode_texts_batch(chunk_texts)
+            for row_i, orig_idx in enumerate(chunk_indices):
+                m_vecs[orig_idx] = encoded_m[row_i]
+
+    # 3. Nạp vào VectorIndexStore đúng 1 lần (xây ma trận NumPy & BM25 IDF một lần duy nhất)
+    batch_items: list[tuple[str, np.ndarray, np.ndarray | None, str]] = []
     results: list[ReindexResultItem] = []
     errors: list[ReindexError] = []
 
-    for item in req.items:
-        try:
-            v_vec = engine.encode_image(item.image_path)
-            m_vec = engine.encode_text(item.metadata_text) if item.metadata_text.strip() else None
-            store.upsert(item.image_id, v_vec, m_vec, item.metadata_text)
-            results.append(
-                ReindexResultItem(
-                    image_id=item.image_id,
-                    vision_vector=v_vec.tolist(),
-                    meta_vector=m_vec.tolist() if m_vec is not None else [],
-                )
+    for idx, item in enumerate(req.items):
+        if idx in v_errors or idx not in v_vecs:
+            errors.append(ReindexError(image_id=item.image_id, error=v_errors.get(idx, "Không thể mã hóa ảnh")))
+            continue
+        v_vec = v_vecs[idx]
+        m_vec = m_vecs.get(idx)
+        batch_items.append((item.image_id, v_vec, m_vec, item.metadata_text))
+        results.append(
+            ReindexResultItem(
+                image_id=item.image_id,
+                vision_vector=v_vec.tolist(),
+                meta_vector=m_vec.tolist() if m_vec is not None else [],
             )
-        except Exception as exc:
-            errors.append(ReindexError(image_id=item.image_id, error=str(exc)))
+        )
 
+    store.bulk_load(batch_items, clear_first=True)
     latency_ms = int((time.perf_counter() - t0) * 1000)
     return ReindexAllResponse(
         status="completed",

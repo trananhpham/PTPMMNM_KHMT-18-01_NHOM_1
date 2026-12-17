@@ -11,7 +11,6 @@ from __future__ import annotations
 import io
 import math
 from pathlib import Path
-import re
 from typing import Any
 
 import numpy as np
@@ -20,6 +19,7 @@ import torch
 
 from app.config import settings
 from app.text_cache import TextEmbeddingCache
+from app.vi_text import decompose_vietnamese_attributes, parse_vietnamese_query
 
 
 def _extract_feature_tensor(output: Any) -> torch.Tensor:
@@ -111,6 +111,62 @@ class SigLIPEngine:
         vec = feats[0].detach().cpu().numpy().astype(np.float32)
         self.embedding_dim = int(vec.shape[0])
         return vec
+
+    @torch.inference_mode()
+    def encode_images_batch(
+        self,
+        image_paths: list[str],
+        batch_size: int = 16,
+    ) -> tuple[dict[int, np.ndarray], dict[int, str]]:
+        """Mã hóa hàng loạt ảnh theo lô (tăng tốc /reindex-all gấp 2-3x), cách ly lỗi từng tệp ảnh."""
+        if not image_paths:
+            return {}, {}
+
+        self._ensure_loaded()
+        vectors: dict[int, np.ndarray] = {}
+        errors: dict[int, str] = {}
+        step = max(1, int(batch_size))
+
+        for start in range(0, len(image_paths), step):
+            chunk = image_paths[start : start + step]
+            valid_indices: list[int] = []
+            rgb_images: list[Image.Image] = []
+
+            for offset, raw_path in enumerate(chunk):
+                orig_idx = start + offset
+                try:
+                    resolved = self.resolve_image_path(raw_path)
+                    with Image.open(resolved) as img:
+                        rgb_images.append(img.convert("RGB"))
+                    valid_indices.append(orig_idx)
+                except Exception as exc:
+                    errors[orig_idx] = str(exc)
+
+            if not rgb_images:
+                continue
+
+            try:
+                inputs = self.processor(images=rgb_images, return_tensors="pt")
+                inputs = {k: v.to(self.device) for k, v in inputs.items()}
+                outputs = self.model.get_image_features(**inputs)
+                feats = _extract_feature_tensor(outputs)
+                feats = feats / feats.norm(p=2, dim=-1, keepdim=True).clamp(min=1e-12)
+                mat = feats.detach().cpu().numpy().astype(np.float32)
+                if mat.ndim == 2 and mat.shape[0] == len(valid_indices):
+                    self.embedding_dim = int(mat.shape[1])
+                    for row_i, orig_idx in enumerate(valid_indices):
+                        vectors[orig_idx] = mat[row_i]
+                else:
+                    raise RuntimeError("Kích thước tensor đầu ra batch không khớp.")
+            except Exception:
+                # Dự phòng an toàn: nếu cả lô lỗi bất thường, chạy lại từng ảnh trong lô để cô lập ảnh hỏng
+                for orig_idx in valid_indices:
+                    try:
+                        vectors[orig_idx] = self.encode_image(image_paths[orig_idx])
+                    except Exception as single_exc:
+                        errors[orig_idx] = str(single_exc)
+
+        return vectors, errors
 
     @torch.inference_mode()
     def encode_image_bytes(self, raw_bytes: bytes) -> np.ndarray:
@@ -213,46 +269,11 @@ class SigLIPEngine:
 
     @staticmethod
     def decompose_vietnamese_attributes(query: str) -> list[str]:
-        """Tách câu mô tả tiếng Việt đa thuộc tính theo từ nối tự nhiên (có, với, và, kèm, cùng, cả có dấu và không dấu).
-
-        Trả về danh sách mệnh đề con khi phát hiện >= 2 thuộc tính để áp dụng phép hội mờ (Gödel t-norm min),
-        giúp chống thiên lệch 1 thuộc tính (single-attribute dominance) trong không gian SigLIP.
-        """
-        cleaned = " ".join(query.strip().split())
-        parts = [
-            p.strip(" ,.;:-")
-            for p in re.split(
-                r"\s+(?:có|co|với|voi|và|va|kèm|kem|cùng|cung)\s+",
-                cleaned,
-                flags=re.IGNORECASE,
-            )
-        ]
-        parts = [p for p in parts if len(p) >= 3]
-        if len(parts) < 2:
-            return []
-        return parts[:4]
+        """Ủy quyền sang bộ tách mệnh đề nhận diện dấu tiếng Việt trong app.vi_text."""
+        return decompose_vietnamese_attributes(query)
 
     @staticmethod
     def parse_vietnamese_query(query: str) -> tuple[str, list[str], list[str]]:
-        """Tách câu truy vấn tiếng Việt thành (phần khẳng định, các mệnh đề con khẳng định, các mệnh đề phủ định).
-
-        Ví dụ: "phòng máy không có bảng trắng" -> ("phòng máy", [], ["bảng trắng"])
-        """
-        cleaned = " ".join(query.strip().split())
-        neg_parts = re.split(
-            r"\s+(?:không\s+có|khong\s+co|chưa\s+có|chua\s+co|không\s+chứa|khong\s+chua)\s+",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        pos_query = neg_parts[0].strip(" ,.;:-") if neg_parts else cleaned
-        negated: list[str] = []
-        for raw_neg in neg_parts[1:]:
-            for sub in re.split(r"\s+(?:và|va|hoặc|hoac|,)\s+", raw_neg, flags=re.IGNORECASE):
-                c = sub.strip(" ,.;:-")
-                if len(c) >= 2:
-                    negated.append(c)
-
-        effective_pos = pos_query if pos_query else cleaned
-        sub_clauses = SigLIPEngine.decompose_vietnamese_attributes(effective_pos)
-        return effective_pos, sub_clauses, negated[:3]
+        """Ủy quyền sang bộ phân tích câu khẳng định/phủ định trong app.vi_text."""
+        return parse_vietnamese_query(query)
 
