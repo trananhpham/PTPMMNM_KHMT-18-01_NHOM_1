@@ -17,8 +17,8 @@
 1. **Cài gói hệ thống:**
 ```bash
 sudo apt update
-sudo apt install -y php8.2-cli php8.2-pdo php8.2-pgsql php8.2-mysql php8.2-curl php8.2-gd php8.2-mbstring \
-    python3 python3-venv python3-pip postgresql curl
+sudo apt install -y php-cli php-mysql php-pgsql php-sqlite3 php-curl php-gd php-mbstring php-zip \
+    python3 python3-venv python3-pip mysql-server curl
 ```
 
 2. **Tạo CSDL rỗng (ví dụ PostgreSQL):**
@@ -59,8 +59,15 @@ python -m venv python-service\.venv
 powershell -ExecutionPolicy Bypass -File scripts\run_windows.ps1
 ```
 
-5. **(Tuỳ chọn) Nạp 61 bản ghi nhật ký tìm kiếm mẫu cho bảng điều khiển `/admin/analytics` (phân bổ theo 3 mốc `7 ngày / 30 ngày / 60 ngày`):**
-```powershell
+5. **(Tuỳ chọn) Nạp trọn bộ 1.000 ảnh thật Wikimedia Commons (45 ảnh lõi + 955 ảnh mở rộng) và dữ liệu thống kê mẫu:**
+```bash
+# Nạp 45 ảnh lõi (mặc định đã tự chạy trong scripts/run.sh)
+php database/seed.php
+
+# Nạp thêm 955 ảnh mở rộng (tổng đúng 1.000 ảnh, 8 bộ sưu tập, 100% rõ tác giả & giấy phép CC)
+php database/seed.php --csv=data/metadata_expanded.csv --img-dir=data/expanded_images
+
+# (Tuỳ chọn) Nạp 61 bản ghi nhật ký tìm kiếm mẫu cho bảng điều khiển /admin/analytics
 php database/seed_analytics_demo.php
 ```
 
@@ -68,7 +75,7 @@ php database/seed_analytics_demo.php
 ```bash
 docker compose up --build
 ```
-*(Tự khởi tạo CSDL MySQL 8.0 từ [database/schema_mysql.sql](database/schema_mysql.sql), nạp kho **510 ảnh thật Wikimedia Commons** (45 ảnh lõi + 465 ảnh mở rộng) và chạy trọn bộ không phụ thuộc hệ điều hành. Nếu cần chạy cục bộ không cài DB server, đặt `DB_DRIVER=sqlite` trong `.env`.)*
+*(Tự khởi tạo CSDL MySQL 8.0 từ [database/schema_mysql.sql](database/schema_mysql.sql), nạp 45 ảnh lõi để khởi động nhanh và sẵn sàng mở rộng lên **1.000 ảnh thật Wikimedia Commons** qua lệnh `seed.php --csv=data/metadata_expanded.csv --img-dir=data/expanded_images`. Có sẵn `.dockerignore` để không đóng gói `.env` cục bộ vào image.)*
 
 ### D. Địa chỉ truy cập & Kiểm thử tự động
 - **Trang chủ giới thiệu (giao diện Forest & Sage Editorial, dải sóng động nhiều lớp, marquee & live preview):** `http://127.0.0.1:8080/`
@@ -99,7 +106,7 @@ pytest -q tests/test_unit_index_store.py tests/test_phase_ab_features.py tests/t
 ## 2. Người dùng & Chức năng chính
 
 ### Vai trò người dùng
-- **Người dùng cuối (Viewer):** Xem trang chủ giới thiệu (`/`), duyệt kho 510 ảnh (`/gallery`) theo bộ sưu tập/giấy phép/**hướng ảnh** (`landscape`, `portrait`, `square`), tìm kiếm bằng **mô tả tiếng Việt tự nhiên** (gợi ý từ khóa liên quan động, hỗ trợ không dấu/phủ định/đồng nghĩa/sửa lỗi gõ) hoặc **tìm kiếm ngược bằng hình ảnh tải lên**, xem phóng to ảnh trong **Lightbox**, lưu nhiều ảnh vào **ngăn xuất ghi công TASL** và mở tệp ảnh gốc.
+- **Người dùng cuối (Viewer):** Xem trang chủ giới thiệu (`/`), duyệt kho **1.000 ảnh thật** (`/gallery`) theo 8 bộ sưu tập/giấy phép/**hướng ảnh** (`landscape`, `portrait`, `square`), tìm kiếm bằng **mô tả tiếng Việt tự nhiên** (gợi ý từ khóa liên quan động, hỗ trợ không dấu/phủ định/đồng nghĩa/sửa lỗi gõ) hoặc **tìm kiếm ngược bằng hình ảnh tải lên**, xem phóng to ảnh trong **Lightbox**, lưu nhiều ảnh vào **ngăn xuất ghi công TASL** và mở tệp ảnh gốc.
 - **Người quản trị / phụ trách kho (Admin):** Quản lý bộ sưu tập, tải ảnh kèm thông tin ghi công bắt buộc với trợ lý **Zero-shot AI Auto-Tagging** (tự gợi ý bộ sưu tập & từ khóa từ nội dung ảnh), nhập hàng loạt **ZIP + CSV**, sửa/ẩn/gỡ ảnh (đồng bộ ngay với chỉ mục), theo dõi **Thống kê tìm kiếm (`/admin/analytics`)** theo mốc `7 ngày / 30 ngày / Tất cả` + xuất CSV UTF-8, rà soát chất lượng tìm kiếm (`/admin/eval`), dựng lại chỉ mục (Re-index) và tạo mã nhúng.
 
 ### 5 nhóm chức năng bắt buộc & tính năng mở rộng
@@ -196,21 +203,38 @@ pytest -q tests/test_unit_index_store.py tests/test_phase_ab_features.py tests/t
 ### Nguồn, phiên bản & giấy phép
 - Mã nguồn dự án: **MIT License** ([LICENSE](LICENSE)).
 - Trọng số mô hình AI: **`google/siglip-base-patch16-256-multilingual`** — **Apache-2.0** (HuggingFace).
-- **Kho dữ liệu 510 ảnh thật Wikimedia Commons (5 bộ sưu tập):**
-  - 45 ảnh lõi: [data/metadata.csv](data/metadata.csv)
-  - 465 ảnh mở rộng (caption tiếng Việt riêng biệt, kèm đầy đủ tác giả, nguồn, giấy phép): [data/metadata_expanded.csv](data/metadata_expanded.csv) & `data/expanded_images/` (tạo bằng [scripts/expand_wikimedia_500.py](scripts/expand_wikimedia_500.py)).
+- **Kho dữ liệu 1.000 ảnh thật Wikimedia Commons (8 bộ sưu tập, 100% rõ tác giả & giấy phép CC — 0 ảnh `Unknown`/không rõ nguồn):**
+  - **45 ảnh lõi:** [data/metadata.csv](data/metadata.csv) & `data/sample_images/`
+  - **955 ảnh mở rộng** (phủ 87 chủ đề đa dạng, tiêu đề & thẻ tiếng Việt duy nhất, chống trùng 4 lớp URL/SHA-256/dHash/tác giả): [data/metadata_expanded.csv](data/metadata_expanded.csv) & `data/expanded_images/` (tạo bằng [scripts/expand_wikimedia_500.py](scripts/expand_wikimedia_500.py)).
+  - **Phân bổ 8 bộ sưu tập (tổng 1.000 ảnh):** Đời sống & Đồ vật quen thuộc (`172`), Phòng máy tính & Lớp học (`167`), Thiên nhiên & Kiến trúc Việt Nam (`130`), Động vật & Thiên nhiên hoang dã (`121`), Thư viện & Góc học tập (`117`), Công nghệ, Giao thông & Đô thị (`111`), Ẩm thực Việt Nam & Đồ uống (`108`), Khuôn viên & Hội trường (`74`).
+  - **Phân bổ giấy phép mở:** `CC-BY-SA-4.0` (`596`), `CC-BY-4.0` (`225`), `CC0-1.0` (`179`).
 - Toàn bộ thư viện bên thứ ba và bảng nguồn/giấy phép từng nhóm ảnh xem tại [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 - Bộ câu mô tả kiểm thử (1 thuộc tính và 2 thuộc tính, ghi rõ nhóm viết) lưu tại [data/eval_queries.csv](data/eval_queries.csv).
 
-### Kết quả đánh giá thực nghiệm trên bộ 45 ảnh lõi Wikimedia Commons (5 bộ sưu tập)
-Bảng đối chiếu chạy qua `python python-service/scripts/benchmark.py` (20 mô tả tiếng Việt: 10 câu 1 thuộc tính + 10 câu 2 thuộc tính, luồng PHP → Python `google/siglip-base-patch16-256-multilingual`, kèm phép tách thuộc tính Compositional Gödel t-norm và chuẩn hóa z-score khử modality gap):
+### Kết quả đánh giá thực nghiệm trên MySQL 8.4.9
+
+#### a) Trên bộ 45 ảnh lõi Wikimedia Commons (5 bộ sưu tập)
+Bảng đối chiếu chạy qua `python python-service/scripts/benchmark.py` (20 mô tả tiếng Việt: 10 câu 1 thuộc tính + 10 câu 2 thuộc tính, luồng PHP → Python `google/siglip-base-patch16-256-multilingual`, kèm phép tách thuộc tính Compositional Gödel t-norm và chuẩn hóa Z-score neo toàn kho):
 
 | Chế độ xếp hạng | Nhóm truy vấn | Số câu | Top-1 | Top-3 | MRR | Đứng trước ảnh khớp 1 phần |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | `vision_only` (thuần thị giác SigLIP) | 1 thuộc tính | 10 | 8/10 (80,0%) | 9/10 (90,0%) | 0,861 | 9/10 |
 | `vision_only` (thuần thị giác SigLIP) | 2 thuộc tính | 10 | 8/10 (80,0%) | 9/10 (90,0%) | 0,858 | 8/10 |
-| `hybrid` (Thị giác SigLIP + Metadata Dense/Sparse) | 1 thuộc tính | 10 | **10/10 (100,0%)** | **10/10 (100,0%)** | **1,000** | **10/10** |
-| `hybrid` (Thị giác SigLIP + Metadata Dense/Sparse) | 2 thuộc tính | 10 | **10/10 (100,0%)** | **10/10 (100,0%)** | **1,000** | **10/10** |
+| `hybrid` (Thị giác SigLIP + Metadata BM25/Dense) | 1 thuộc tính | 10 | **10/10 (100,0%)** | **10/10 (100,0%)** | **1,000** | **10/10** |
+| `hybrid` (Thị giác SigLIP + Metadata BM25/Dense) | 2 thuộc tính | 10 | **10/10 (100,0%)** | **10/10 (100,0%)** | **1,000** | **10/10** |
+
+#### b) Kiểm chứng mở rộng quy mô trên trọn bộ 1.000 ảnh (MySQL 8.4.9, 8 bộ sưu tập)
+- **Tốc độ lập chỉ mục batch (`batch_size=16`) trên CPU:** `1.000/1.000` ảnh (`0` lỗi) trong `234,1s`.
+- **Tốc độ truy vấn thực tế trên 1.000 vector 768 chiều (CPU):** **18–91 ms / truy vấn**; lọc bộ sưu tập âm tính trả **0 ảnh nhiễu**.
+
+| Chế độ xếp hạng (1.000 ảnh) | Nhóm truy vấn | Top-1 (theo ID lõi cũ) | Top-3 | MRR | Đứng trước ảnh khớp 1 phần |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `vision_only` (thuần thị giác) | 1 thuộc tính | 0/10 (0,0%) | 5/10 (50,0%) | 0,275 | 9/10 |
+| `vision_only` (thuần thị giác) | 2 thuộc tính | 3/10 (30,0%) | 5/10 (50,0%) | 0,439 | 8/10 |
+| **`hybrid` (tối ưu)** | **1 thuộc tính** | **8/10 (80,0%)** | **10/10 (100,0%)** | **0,900** | **10/10 (100%)** |
+| **`hybrid` (tối ưu)** | **2 thuộc tính** | **9/10 (90,0%)** | **9/10 (90,0%)** | **0,925** | **10/10 (100%)** |
+
+*(Ghi chú: Ở quy mô 1.000 ảnh, 3 truy vấn có ảnh mới từ tập 955 ảnh mở rộng đứng hạng #1 trước ID lõi cũ đều là ảnh thật khớp chính xác cùng chủ đề — ví dụ `"bát phở bò"` ra `exp-466`, `"kính hiển vi"` ra `exp-296`, `"phố cổ hội an có đèn lồng"` ra `exp-981`/`exp-086` chụp phố cổ Hội An treo đèn lồng.)*
 
 - **Phân tích 1 trường hợp đúng:** Trong kho ảnh đa chủ đề, truy vấn 2 thuộc tính *"phòng máy có bảng trắng"* ở chế độ `hybrid` đưa cả hai ảnh thật phòng máy có bảng trắng lên đầu danh sách (`img-01` hạng **#1** `0.926`, `img-02` hạng **#2** `0.926`), đứng trước `img-04` (phòng học chỉ có bảng trắng không có máy tính, hạng **#3** `0.889`) và `img-03` (phòng máy tính không bảng trắng).
 - **Phân tích 1 trường hợp hệ thống còn hạn chế:** Ở chế độ thuần thị giác `vision_only`, truy vấn *"phố cổ hội an có đèn lồng"* (`img-27`) chỉ đứng hạng **#3** (`0.043`) sau ảnh Khuê Văn Các (`img-26`, `0.054`) và Cầu Rồng (`img-29`, `0.045`), còn *"phòng máy có bảng trắng"* xếp bảng lớn (`img-05`/`img-04`) trước `img-02` (`#4`, `0.036`). Khi quản trị viên dùng màn hình **Rà soát kết quả (`/admin/eval`)** để phát hiện, bổ sung metadata mô tả dương tính và bật chế độ `hybrid` + dựng lại chỉ mục, cả hai truy vấn đều đạt hạng **#1**.
@@ -243,7 +267,7 @@ python .agents/skills/oss-dev-agent/scripts/check_oss_readiness.py .
 | :--- | :--- | :--- | :--- |
 | **Phạm Vũ Trần Anh** *(Nhóm trưởng)* | **Xanh dương** (`#1D4ED8`) | `trananhpv/*` | Kiến trúc lõi, Xác thực & Bảo mật (`X-Internal-Token`, Rate Limit), Dịch vụ AI Python SigLIP (BM25/LRU cache/Reverse Search/Auto-Tagging), Analytics, CI/CD & Docker |
 | **Nguyễn Đức Dũng** | **Xanh lá** (`#15803D`) | `dungnd/*` | CSDL 7 bảng (MySQL 8 / PgSQL / SQLite / MongoDB), tầng Repository Đa Driver (`search_logs` & ảnh), Quản trị kho ảnh & Bulk Import ZIP+CSV |
-| **Đào Văn Huy Bình** | **Cam** (`#C2410C`) | `binhdvh/*` | Giao diện Frontend/UX (Forest & Sage Editorial, Copy/Export TASL, Lightbox), Tra cứu & Trang nhúng `/embed`, Màn hình Eval, Kho 510 ảnh Wikimedia & Benchmark |
+| **Đào Văn Huy Bình** | **Cam** (`#C2410C`) | `binhdvh/*` | Giao diện Frontend/UX (Forest & Sage Editorial, Copy/Export TASL, Lightbox), Tra cứu & Trang nhúng `/embed`, Màn hình Eval, Kho 1.000 ảnh Wikimedia & Benchmark |
 
 Xem chi tiết ánh xạ tệp nguồn và từng sơ đồ đánh màu cá nhân tại **[docs/TEAM_CONTRIBUTIONS.md](docs/TEAM_CONTRIBUTIONS.md)**:
 

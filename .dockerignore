@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+.pytest_cache
+__pycache__
+*.pyc
+python-service/.venv
+database/*.sqlite
+php-app/public/storage/uploads/originals/*
+php-app/public/storage/uploads/thumbs/*
+!php-app/public/storage/uploads/originals/.gitkeep
+!php-app/public/storage/uploads/thumbs/.gitkeep
+DE_TAI_BTL_KHMT.pdf

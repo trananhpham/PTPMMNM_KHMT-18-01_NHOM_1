@@ -2,6 +2,20 @@
 
 Mọi thay đổi đáng chú ý của dự án **Kho ảnh tra cứu bằng mô tả tiếng Việt (Đề tài 21 — FIT4111)** được ghi nhận theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-12-18
+### Added
+- **Kho dữ liệu 1.000 ảnh thật Wikimedia Commons (chuẩn TASL 100%):** Mở rộng kho ảnh lên tròn **1.000 ảnh** (`45` ảnh lõi + `955` ảnh mở rộng trên 8 bộ sưu tập, 87 chủ đề phong phú), đã kiểm định **0 ảnh không rõ tác giả**, **0 trùng lặp SHA-256/URL/tiêu đề** và 100% giấy phép mở (`CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`).
+- **Tối ưu 4 cơ chế lõi AI & 4 bài test mới (40/40 pytest PASS):**
+  - Tách sạch nhóm đồng nghĩa thật trong `python-service/app/vi_text.py` (không đánh đồng món ăn/đồ vật khác loại như `phở bò ≠ phở gà`, `đèn bàn ≠ đèn đường`, `phố cổ ≠ đèn lồng`) và cộng dồn công bằng bigram khớp trực tiếp + đồng nghĩa.
+  - Bộ tách thuộc tính & phủ định nhận diện dấu tiếng Việt (`decompose_vietnamese_attributes`, `parse_vietnamese_query`) tránh cắt nhầm cụm danh từ (`bánh kem`, `cung điện`, `nhà cổ`, `pho co`, `co gai`).
+  - Neo chuẩn hóa Z-score theo phân phối toàn kho (`use_global_ref`) khi lọc theo bộ sưu tập con nhỏ trong `python-service/app/index_store.py`.
+  - Lập chỉ mục theo lô (`encode_images_batch`, `batch_size=16` + `store.bulk_load`) trong `model.py` & `main.py` — lập chỉ mục thành công `1.000/1.000` ảnh vào MySQL 8.4.9 (`0` lỗi).
+- **Cấu hình Docker an toàn hơn:** Bổ sung `.dockerignore` (loại trừ `.env`, `.git`, `.venv`, tệp upload tạm) và tách biến `DOCKER_DB_USER` trong `docker-compose.yml` để tránh xung đột với `DB_USER=root` cục bộ.
+
+### Fixed
+- **MySQL 8 Strict Mode:** Nới rộng các cột `id` và khóa ngoại lên `VARCHAR(64)` trong `database/schema_mysql.sql`, `database/schema_pgsql.sql` và giới hạn an toàn độ dài slug trong `database/seed.php` (PR #4).
+- **Làm sạch nguồn gốc dữ liệu:** Xóa 17 ảnh có tác giả không rõ (`Unknown`/`Anonymous`/`Wikimedia Commons Contributor` chung chung) và khóa bộ lọc tác giả bắt buộc trong `scripts/expand_wikimedia_500.py`.
+
 ## [1.2.0] — 2026-12-14
 ### Added
 - **CI/CD & Docker:** Bổ sung `.github/workflows/ci.yml` (PHP lint, SQLite PDO tests, MySQL 8.0 service tests, OSS readiness audit, Python unit tests) và `docker-compose.yml` dựng trọn bộ MySQL 8.0 + Python SigLIP + PHP 8.3.
