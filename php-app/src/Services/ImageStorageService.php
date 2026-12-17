@@ -83,6 +83,10 @@ final class ImageStorageService
         ];
         $ext = $extMap[$mime] ?? 'jpg';
         $sha256 = (string) hash_file('sha256', $filePath);
+        $dims = @getimagesize($filePath);
+        $width = (is_array($dims) && isset($dims[0])) ? (int) $dims[0] : 0;
+        $height = (is_array($dims) && isset($dims[1])) ? (int) $dims[1] : 0;
+        $orientation = classify_orientation($width, $height);
 
         return [
             'tmp_name' => $filePath,
@@ -90,6 +94,9 @@ final class ImageStorageService
             'size' => $size,
             'sha256' => $sha256,
             'ext' => $ext,
+            'width' => $width,
+            'height' => $height,
+            'orientation' => $orientation,
         ];
     }
 

@@ -21,6 +21,7 @@ ALLOWED_COLLECTIONS = {
     "image_embeddings",
     "eval_queries",
     "eval_query_targets",
+    "search_logs",
 }
 
 
@@ -75,6 +76,8 @@ class MongoBridge:
         self.db["eval_query_targets"].create_index(
             [("query_id", ASCENDING), ("image_id", ASCENDING)], unique=True
         )
+        self.db["search_logs"].create_index([("created_at", DESCENDING)])
+        self.db["search_logs"].create_index([("search_type", ASCENDING), ("result_count", ASCENDING)])
 
     def _col(self, name: str):
         if name not in ALLOWED_COLLECTIONS:

@@ -36,6 +36,10 @@ final class SqlImageRepository implements ImageRepositoryInterface
             $where[] = 'index_status = :index_status';
             $params['index_status'] = (string) $filters['index_status'];
         }
+        if (!empty($filters['orientation'])) {
+            $where[] = 'orientation = :orientation';
+            $params['orientation'] = (string) $filters['orientation'];
+        }
 
         $sql = 'SELECT * FROM images';
         if (!empty($where)) {
@@ -77,6 +81,10 @@ final class SqlImageRepository implements ImageRepositoryInterface
         if (!empty($filters['index_status'])) {
             $where[] = 'index_status = :index_status';
             $params['index_status'] = (string) $filters['index_status'];
+        }
+        if (!empty($filters['orientation'])) {
+            $where[] = 'orientation = :orientation';
+            $params['orientation'] = (string) $filters['orientation'];
         }
 
         $whereSql = !empty($where) ? (' WHERE ' . implode(' AND ', $where)) : '';
@@ -180,16 +188,22 @@ final class SqlImageRepository implements ImageRepositoryInterface
         $stmt = $this->pdo->prepare(
             'INSERT INTO images (
                 id, collection_id, title, description_tags, file_path, thumb_path,
-                mime_type, file_size_bytes, file_sha256, author_name, source_url,
-                license_code, license_url, attribution_note, status, index_status,
-                index_error, created_at, updated_at
+                mime_type, file_size_bytes, width, height, orientation, file_sha256,
+                author_name, source_url, license_code, license_url, attribution_note,
+                status, index_status, index_error, created_at, updated_at
              ) VALUES (
                 :id, :collection_id, :title, :description_tags, :file_path, :thumb_path,
-                :mime_type, :file_size_bytes, :file_sha256, :author_name, :source_url,
-                :license_code, :license_url, :attribution_note, :status, :index_status,
-                :index_error, :created_at, :updated_at
+                :mime_type, :file_size_bytes, :width, :height, :orientation, :file_sha256,
+                :author_name, :source_url, :license_code, :license_url, :attribution_note,
+                :status, :index_status, :index_error, :created_at, :updated_at
              )'
         );
+        $width = (int) ($image['width'] ?? 0);
+        $height = (int) ($image['height'] ?? 0);
+        $orientation = normalize_orientation(isset($image['orientation']) ? (string) $image['orientation'] : '');
+        if ($orientation === '' && $width > 0 && $height > 0) {
+            $orientation = classify_orientation($width, $height);
+        }
         $stmt->execute([
             'id' => $image['id'],
             'collection_id' => $image['collection_id'],
@@ -199,6 +213,9 @@ final class SqlImageRepository implements ImageRepositoryInterface
             'thumb_path' => $image['thumb_path'],
             'mime_type' => $image['mime_type'],
             'file_size_bytes' => (int) ($image['file_size_bytes'] ?? 0),
+            'width' => $width,
+            'height' => $height,
+            'orientation' => $orientation,
             'file_sha256' => $image['file_sha256'],
             'author_name' => $image['author_name'],
             'source_url' => $image['source_url'],
@@ -219,6 +236,7 @@ final class SqlImageRepository implements ImageRepositoryInterface
         $allowed = [
             'collection_id', 'title', 'description_tags', 'author_name', 'source_url',
             'license_code', 'license_url', 'attribution_note', 'status', 'index_status', 'index_error',
+            'width', 'height', 'orientation',
         ];
         $sets = ['updated_at = :updated_at'];
         $params = ['id' => $id, 'updated_at' => now_iso()];

@@ -36,6 +36,16 @@
     </div>
 
     <div class="form-group">
+      <label for="filter-orientation">Khổ ảnh</label>
+      <select id="filter-orientation" name="orientation">
+        <option value="">Tất cả khổ ảnh</option>
+        <option value="landscape" <?= ($orientation ?? '') === 'landscape' ? 'selected' : '' ?>>Ảnh ngang</option>
+        <option value="portrait" <?= ($orientation ?? '') === 'portrait' ? 'selected' : '' ?>>Ảnh dọc</option>
+        <option value="square" <?= ($orientation ?? '') === 'square' ? 'selected' : '' ?>>Ảnh vuông</option>
+      </select>
+    </div>
+
+    <div class="form-group">
       <label for="filter-sort">Sắp xếp (khi duyệt)</label>
       <select id="filter-sort" name="sort">
         <option value="newest" <?= ($sort ?? 'newest') === 'newest' ? 'selected' : '' ?>>Mới nhất</option>
@@ -58,7 +68,7 @@
         </svg>
         Tìm bằng ảnh
       </button>
-      <?php if ($query !== '' || $activeCollection !== null || $licenseCode !== ''): ?>
+      <?php if ($query !== '' || $activeCollection !== null || $licenseCode !== '' || ($orientation ?? '') !== ''): ?>
         <a href="/gallery" class="btn btn-secondary">Xóa lọc</a>
       <?php endif; ?>
     </div>
@@ -111,8 +121,8 @@
   <div class="alert alert-error" role="alert">
     <strong>Không thể tìm kiếm bằng AI lúc này:</strong> <?= e($searchError) ?>
     <div style="margin-top:0.6rem;" class="inline-actions">
-      <a class="btn btn-primary btn-sm" href="/gallery?<?= e(http_build_query(['q' => $query, 'collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => $limit])) ?>">Thử tìm lại</a>
-      <a class="btn btn-secondary btn-sm" href="/gallery?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode])) ?>">Duyệt thủ công theo bộ sưu tập</a>
+      <a class="btn btn-primary btn-sm" href="/gallery?<?= e(http_build_query(['q' => $query, 'collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'orientation' => $orientation ?? '', 'limit' => $limit])) ?>">Thử tìm lại</a>
+      <a class="btn btn-secondary btn-sm" href="/gallery?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'orientation' => $orientation ?? ''])) ?>">Duyệt thủ công theo bộ sưu tập</a>
     </div>
   </div>
 <?php endif; ?>
@@ -125,7 +135,7 @@
       <?php else: ?>
         Ảnh đang công bố (hiển thị <?= count($items) ?><?= isset($totalPublishedCount) ? ' / ' . (int) $totalPublishedCount : '' ?> ảnh)
         <?php if (isset($totalPublishedCount) && $totalPublishedCount > count($items)): ?>
-          <a class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" href="/gallery?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'limit' => 60])) ?>">Xem tất cả (<?= (int) $totalPublishedCount ?>)</a>
+          <a class="btn btn-secondary btn-sm" style="margin-left:0.5rem;" href="/gallery?<?= e(http_build_query(['collection' => $activeCollection['slug'] ?? '', 'license' => $licenseCode, 'orientation' => $orientation ?? '', 'limit' => 60])) ?>">Xem tất cả (<?= (int) $totalPublishedCount ?>)</a>
         <?php endif; ?>
       <?php endif; ?>
     </h2>
@@ -224,6 +234,7 @@
         $baseQuery = [
             'collection' => $activeCollection['slug'] ?? '',
             'license' => $licenseCode,
+            'orientation' => $orientation ?? '',
             'sort' => $sort ?? 'newest',
             'limit' => $limit,
         ];

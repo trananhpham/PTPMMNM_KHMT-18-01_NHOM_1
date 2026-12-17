@@ -29,6 +29,9 @@ final class MongoImageRepository implements ImageRepositoryInterface
         if (!empty($filters['index_status'])) {
             $query['index_status'] = (string) $filters['index_status'];
         }
+        if (!empty($filters['orientation'])) {
+            $query['orientation'] = (string) $filters['orientation'];
+        }
 
         $res = $this->client->post('/find', [
             'collection' => 'images',
@@ -61,6 +64,9 @@ final class MongoImageRepository implements ImageRepositoryInterface
         }
         if (!empty($filters['index_status'])) {
             $query['index_status'] = (string) $filters['index_status'];
+        }
+        if (!empty($filters['orientation'])) {
+            $query['orientation'] = (string) $filters['orientation'];
         }
 
         $filterObj = empty($query) ? (object) [] : $query;

@@ -171,6 +171,14 @@ try {
         $adminCtrl->reindexAll();
         exit;
     }
+    if ($path === '/admin/analytics' && $method === 'GET') {
+        $adminCtrl->analyticsIndex();
+        exit;
+    }
+    if ($path === '/admin/analytics/export' && $method === 'GET') {
+        $adminCtrl->exportAnalyticsCsv();
+        exit;
+    }
 
     // --- Eval routes (Chức năng 4) ---
     if ($path === '/admin/eval' && $method === 'GET') {

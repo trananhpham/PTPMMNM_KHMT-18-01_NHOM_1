@@ -163,6 +163,147 @@ function license_info(string $code, string $customUrl = ''): array
     return $entry;
 }
 
+/**
+ * Chuẩn hóa tham số khổ ảnh hợp lệ ('landscape' | 'portrait' | 'square' | '').
+ */
+function normalize_orientation(?string $value): string
+{
+    $v = strtolower(trim((string) ($value ?? '')));
+    return in_array($v, ['landscape', 'portrait', 'square'], true) ? $v : '';
+}
+
+/**
+ * Phân loại khổ ảnh theo tỷ lệ rộng/cao (ngưỡng lệch > 12% cho ngang/dọc, còn lại là vuông).
+ */
+function classify_orientation(int $width, int $height): string
+{
+    if ($width <= 0 || $height <= 0) {
+        return '';
+    }
+    $ratio = $width / $height;
+    if ($ratio > 1.12) {
+        return 'landscape';
+    }
+    if (($height / $width) > 1.12) {
+        return 'portrait';
+    }
+    return 'square';
+}
+
+function orientation_label(string $orientation): string
+{
+    return match (normalize_orientation($orientation)) {
+        'landscape' => 'Ảnh ngang',
+        'portrait' => 'Ảnh dọc',
+        'square' => 'Ảnh vuông',
+        default => '',
+    };
+}
+
+/**
+ * Đọc kích thước thực (width, height) và khổ ảnh (orientation) cho bản ghi ảnh,
+ * tự fallback từ tệp ảnh cục bộ + bộ đệm nhẹ trong thư mục tạm cho các bản ghi cũ chưa lưu trường này.
+ *
+ * @return array{width:int,height:int,orientation:string}
+ */
+function image_dimensions_and_orientation(array $img): array
+{
+    $w = (int) ($img['width'] ?? 0);
+    $h = (int) ($img['height'] ?? 0);
+    $ori = normalize_orientation(isset($img['orientation']) ? (string) $img['orientation'] : '');
+
+    if ($w > 0 && $h > 0) {
+        if ($ori === '') {
+            $ori = classify_orientation($w, $h);
+        }
+        return ['width' => $w, 'height' => $h, 'orientation' => $ori];
+    }
+
+    if ($ori !== '' && $w <= 0 && $h <= 0) {
+        // Trường hợp chỉ có orientation sẵn (vd mock/test chưa có file trên đĩa)
+        $relPath = (string) ($img['file_path'] ?? '');
+        if ($relPath === '' || !defined('PUBLIC_ROOT')) {
+            return ['width' => 0, 'height' => 0, 'orientation' => $ori];
+        }
+    }
+
+    static $memCache = null;
+    static $cacheFile = null;
+    static $dirty = false;
+    static $shutdownRegistered = false;
+
+    if ($memCache === null) {
+        $memCache = [];
+        $cacheFile = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'iv_image_dims_cache_v1.json';
+        if (is_file($cacheFile)) {
+            $raw = @file_get_contents($cacheFile);
+            if (is_string($raw) && $raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $memCache = $decoded;
+                }
+            }
+        }
+        if (!$shutdownRegistered) {
+            $shutdownRegistered = true;
+            register_shutdown_function(static function () use (&$memCache, &$cacheFile, &$dirty): void {
+                if ($dirty && is_string($cacheFile) && is_array($memCache)) {
+                    @file_put_contents($cacheFile, json_encode($memCache, JSON_UNESCAPED_SLASHES), LOCK_EX);
+                }
+            });
+        }
+    }
+
+    $candidates = [];
+    if (!empty($img['file_path'])) {
+        $candidates[] = (string) $img['file_path'];
+    }
+    if (!empty($img['thumb_path']) && ($img['thumb_path'] !== ($img['file_path'] ?? ''))) {
+        $candidates[] = (string) $img['thumb_path'];
+    }
+
+    foreach ($candidates as $rel) {
+        if (!defined('PUBLIC_ROOT')) {
+            break;
+        }
+        $abs = PUBLIC_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, ltrim($rel, '/'));
+        if (!is_file($abs)) {
+            continue;
+        }
+        $mtime = (int) (@filemtime($abs) ?: 0);
+        $cacheKey = $rel . '|' . $mtime;
+        if (isset($memCache[$cacheKey]) && is_array($memCache[$cacheKey])) {
+            $cw = (int) ($memCache[$cacheKey]['w'] ?? 0);
+            $ch = (int) ($memCache[$cacheKey]['h'] ?? 0);
+            $co = normalize_orientation((string) ($memCache[$cacheKey]['o'] ?? ''));
+            if ($cw > 0 && $ch > 0 && $co !== '') {
+                return ['width' => $cw, 'height' => $ch, 'orientation' => $co];
+            }
+        }
+
+        $info = @getimagesize($abs);
+        if (is_array($info) && isset($info[0], $info[1]) && (int) $info[0] > 0 && (int) $info[1] > 0) {
+            $cw = (int) $info[0];
+            $ch = (int) $info[1];
+            $co = classify_orientation($cw, $ch);
+            $memCache[$cacheKey] = ['w' => $cw, 'h' => $ch, 'o' => $co];
+            $dirty = true;
+            return ['width' => $cw, 'height' => $ch, 'orientation' => $co];
+        }
+    }
+
+    return ['width' => $w, 'height' => $h, 'orientation' => $ori];
+}
+
+function enrich_image_orientation(array $img): array
+{
+    $meta = image_dimensions_and_orientation($img);
+    $img['width'] = $meta['width'];
+    $img['height'] = $meta['height'];
+    $img['orientation'] = $meta['orientation'];
+    return $img;
+}
+
 function render_view(string $viewName, array $data = [], string $layout = 'main'): void
 {
     extract($data, EXTR_SKIP);

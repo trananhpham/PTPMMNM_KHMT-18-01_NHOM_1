@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS images (
     thumb_path VARCHAR(500) NOT NULL,
     mime_type VARCHAR(64) NOT NULL,
     file_size_bytes BIGINT NOT NULL DEFAULT 0,
+    width INT NOT NULL DEFAULT 0,
+    height INT NOT NULL DEFAULT 0,
+    orientation VARCHAR(16) NOT NULL DEFAULT '',
     file_sha256 CHAR(64) NOT NULL UNIQUE,
     author_name VARCHAR(200) NOT NULL,
     source_url VARCHAR(500) NOT NULL,
@@ -72,4 +75,19 @@ CREATE TABLE IF NOT EXISTS eval_query_targets (
     UNIQUE KEY uk_eval_target (query_id, image_id),
     CONSTRAINT fk_target_query FOREIGN KEY (query_id) REFERENCES eval_queries(id) ON DELETE CASCADE,
     CONSTRAINT fk_target_image FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS search_logs (
+    id VARCHAR(36) PRIMARY KEY,
+    query_text VARCHAR(255) NOT NULL DEFAULT '',
+    search_type ENUM('text', 'image') NOT NULL DEFAULT 'text',
+    collection_slug VARCHAR(150) NOT NULL DEFAULT '',
+    license_code VARCHAR(64) NOT NULL DEFAULT '',
+    orientation VARCHAR(16) NOT NULL DEFAULT '',
+    result_count INT NOT NULL DEFAULT 0,
+    top_score DOUBLE NOT NULL DEFAULT 0,
+    latency_ms INT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_search_logs_created_at (created_at),
+    INDEX idx_search_logs_type_results (search_type, result_count)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS images (
     thumb_path VARCHAR(500) NOT NULL,
     mime_type VARCHAR(64) NOT NULL,
     file_size_bytes BIGINT NOT NULL DEFAULT 0,
+    width INT NOT NULL DEFAULT 0,
+    height INT NOT NULL DEFAULT 0,
+    orientation VARCHAR(16) NOT NULL DEFAULT '',
     file_sha256 CHAR(64) NOT NULL UNIQUE,
     author_name VARCHAR(200) NOT NULL,
     source_url VARCHAR(500) NOT NULL,
@@ -72,3 +75,19 @@ CREATE TABLE IF NOT EXISTS eval_query_targets (
 );
 
 CREATE INDEX IF NOT EXISTS idx_eval_targets_query ON eval_query_targets(query_id);
+
+CREATE TABLE IF NOT EXISTS search_logs (
+    id VARCHAR(36) PRIMARY KEY,
+    query_text VARCHAR(255) NOT NULL DEFAULT '',
+    search_type VARCHAR(16) NOT NULL DEFAULT 'text' CHECK (search_type IN ('text', 'image')),
+    collection_slug VARCHAR(150) NOT NULL DEFAULT '',
+    license_code VARCHAR(64) NOT NULL DEFAULT '',
+    orientation VARCHAR(16) NOT NULL DEFAULT '',
+    result_count INT NOT NULL DEFAULT 0,
+    top_score DOUBLE PRECISION NOT NULL DEFAULT 0,
+    latency_ms INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_search_logs_created_at ON search_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_search_logs_type_results ON search_logs(search_type, result_count);

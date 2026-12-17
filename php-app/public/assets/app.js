@@ -179,10 +179,12 @@
   function getGalleryFilterParams() {
     var colEl = document.getElementById('filter-collection');
     var licEl = document.getElementById('filter-license');
+    var oriEl = document.getElementById('filter-orientation');
     var limEl = document.getElementById('filter-limit');
     return {
       collection: colEl ? colEl.value : '',
       license: licEl ? licEl.value : '',
+      orientation: oriEl ? oriEl.value : '',
       limit: limEl ? (parseInt(limEl.value, 10) || 12) : 12
     };
   }
@@ -304,6 +306,7 @@
       params.set('limit', String(f.limit));
       if (f.collection) params.set('collection', f.collection);
       if (f.license) params.set('license', f.license);
+      if (f.orientation) params.set('orientation', f.orientation);
 
       if (liveStatus) {
         liveStatus.textContent = 'Đang tự động lọc ảnh phù hợp với "' + q + '"...';
@@ -341,6 +344,8 @@
             else nextUrl.searchParams.delete('collection');
             if (f.license) nextUrl.searchParams.set('license', f.license);
             else nextUrl.searchParams.delete('license');
+            if (f.orientation) nextUrl.searchParams.set('orientation', f.orientation);
+            else nextUrl.searchParams.delete('orientation');
             nextUrl.searchParams.delete('page');
             window.history.replaceState({}, '', nextUrl.pathname + '?' + nextUrl.searchParams.toString());
           } catch (e) {}
@@ -553,9 +558,9 @@
     });
   });
 
-  // Khi đổi bộ sưu tập hoặc giấy phép trên /gallery lúc đang có từ khóa -> lọc lại ngay
+  // Khi đổi bộ sưu tập, giấy phép hoặc khổ ảnh trên /gallery lúc đang có từ khóa -> lọc lại ngay
   if (liveForm) {
-    ['filter-collection', 'filter-license'].forEach(function (id) {
+    ['filter-collection', 'filter-license', 'filter-orientation'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('change', function () {
@@ -1076,6 +1081,7 @@
     fd.append('limit', String(f.limit));
     if (f.collection) fd.append('collection', f.collection);
     if (f.license) fd.append('license', f.license);
+    if (f.orientation) fd.append('orientation', f.orientation);
 
     fetch('/api/public/search-by-image', { method: 'POST', body: fd })
       .then(function (r) { return r.json(); })

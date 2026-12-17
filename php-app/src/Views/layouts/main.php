@@ -16,6 +16,7 @@ $isUpload = ($currentPath === '/admin/images/upload');
 $isBulk = ($currentPath === '/admin/images/bulk-import');
 $isCollections = str_starts_with($currentPath, '/admin/collections');
 $isEval = str_starts_with($currentPath, '/admin/eval');
+$isAnalytics = str_starts_with($currentPath, '/admin/analytics');
 ?>
 <!doctype html>
 <html lang="vi">
@@ -27,7 +28,7 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=4">
+  <link rel="stylesheet" href="/assets/style.css?v=5">
 </head>
 <body class="app-body admin-body">
   <!-- Persistent SVG Fractal Noise Overlay (0.04 opacity) -->
@@ -128,6 +129,15 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
             </svg>
             <span>Rà soát kết quả (Eval)</span>
+          </a>
+
+          <a href="/admin/analytics" class="sidebar-link <?= $isAnalytics ? 'active' : '' ?>" title="Thống kê & Truy vấn">
+            <svg class="sidebar-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>Thống kê &amp; Truy vấn</span>
           </a>
         <?php else: ?>
           <a href="/login" class="sidebar-link <?= $isLogin ? 'active' : '' ?>" title="Đăng nhập quản trị">
@@ -263,6 +273,6 @@ $isEval = str_starts_with($currentPath, '/admin/eval');
     </div>
   </div>
 
-  <script src="/assets/app.js?v=6"></script>
+  <script src="/assets/app.js?v=7"></script>
 </body>
 </html>

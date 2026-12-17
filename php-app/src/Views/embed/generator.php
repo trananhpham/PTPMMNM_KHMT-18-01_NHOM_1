@@ -4,7 +4,7 @@
     Chọn bộ sưu tập hoặc câu mô tả mẫu để tạo mã nhúng. Trên trang nhúng, người xem vẫn nhập được mô tả tiếng Việt, mở được tệp ảnh gốc và thấy đầy đủ <strong>tác giả, nguồn, giấy phép</strong> của từng tệp.
   </p>
 
-  <form method="get" action="/embed/code" style="display:grid;grid-template-columns:1fr 1.5fr 110px auto;gap:0.75rem;align-items:end;">
+  <form method="get" action="/embed/code" style="display:grid;grid-template-columns:1fr 1fr 1.35fr 100px auto;gap:0.75rem;align-items:end;">
     <div class="form-group">
       <label for="gen-col">Bộ sưu tập</label>
       <select id="gen-col" name="collection">
@@ -14,6 +14,15 @@
             <?= e((string) $c['name']) ?>
           </option>
         <?php endforeach; ?>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="gen-orientation">Khổ ảnh mặc định</label>
+      <select id="gen-orientation" name="orientation">
+        <option value="">Tất cả khổ ảnh</option>
+        <option value="landscape" <?= ($selectedOrientation ?? '') === 'landscape' ? 'selected' : '' ?>>Ảnh ngang</option>
+        <option value="portrait" <?= ($selectedOrientation ?? '') === 'portrait' ? 'selected' : '' ?>>Ảnh dọc</option>
+        <option value="square" <?= ($selectedOrientation ?? '') === 'square' ? 'selected' : '' ?>>Ảnh vuông</option>
       </select>
     </div>
     <div class="form-group">

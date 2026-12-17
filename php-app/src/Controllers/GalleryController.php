@@ -33,6 +33,7 @@ final class GalleryController
         $hasGalleryParams = isset($_GET['q'])
             || isset($_GET['collection'])
             || isset($_GET['license'])
+            || isset($_GET['orientation'])
             || isset($_GET['page'])
             || isset($_GET['limit'])
             || isset($_GET['sort']);
@@ -143,6 +144,7 @@ final class GalleryController
         $query = trim((string) ($_GET['q'] ?? ''));
         $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
         $licenseCode = trim((string) ($_GET['license'] ?? ''));
+        $orientation = normalize_orientation(isset($_GET['orientation']) ? (string) $_GET['orientation'] : '');
         $limit = isset($_GET['limit']) ? max(1, min(60, (int) $_GET['limit'])) : AppConfig::defaultTopK();
         $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
         $sort = (string) ($_GET['sort'] ?? 'newest');
@@ -169,11 +171,21 @@ final class GalleryController
         $totalPublishedCount = null;
         if ($query !== '') {
             $this->sync->ensurePythonVectorsLoaded();
-            $candidateIds = $this->repos->images->listPublishedIds($activeColId, $licenseCode !== '' ? $licenseCode : null);
+            $candidateIds = $this->listPublishedCandidateIds($activeColId, $licenseCode !== '' ? $licenseCode : null, $orientation);
 
             if (empty($candidateIds)) {
                 $items = [];
                 $searchMeta = ['latency_ms' => 0, 'total_candidates' => 0, 'mode' => 'hybrid'];
+                $this->logSearchSafe([
+                    'query_text' => $query,
+                    'search_type' => 'text',
+                    'collection_slug' => $collectionSlug,
+                    'license_code' => $licenseCode,
+                    'orientation' => $orientation,
+                    'result_count' => 0,
+                    'top_score' => 0.0,
+                    'latency_ms' => 0,
+                ]);
             } else {
                 $res = $this->python->search($query, $candidateIds, $limit, 'hybrid', AppConfig::hybridAlpha(), true);
                 if (!$res['ok'] || !is_array($res['data'])) {
@@ -201,10 +213,25 @@ final class GalleryController
                         if (!isset($foundMap[$imgId])) {
                             continue;
                         }
-                        $img = $foundMap[$imgId];
+                        $img = enrich_image_orientation($foundMap[$imgId]);
+                        if ($orientation !== '' && ($img['orientation'] ?? '') !== $orientation) {
+                            continue;
+                        }
                         $img['_score'] = $scoreById[$imgId];
                         $items[] = $img;
                     }
+
+                    $topScore = !empty($items) ? (float) ($items[0]['_score']['score'] ?? 0.0) : 0.0;
+                    $this->logSearchSafe([
+                        'query_text' => $query,
+                        'search_type' => 'text',
+                        'collection_slug' => $collectionSlug,
+                        'license_code' => $licenseCode,
+                        'orientation' => $orientation,
+                        'result_count' => count($items),
+                        'top_score' => $topScore,
+                        'latency_ms' => (int) ($searchMeta['latency_ms'] ?? 0),
+                    ]);
                 }
             }
         } else {
@@ -216,7 +243,12 @@ final class GalleryController
                 $filters['license_code'] = $licenseCode;
             }
             $browseLimit = isset($_GET['limit']) ? $limit : max(24, $limit);
-            $paged = $this->repos->images->listPaginated($filters, $page, $browseLimit, $sort, true);
+            if ($orientation !== '') {
+                $paged = $this->paginateWithOrientation($filters, $orientation, $page, $browseLimit, $sort);
+            } else {
+                $paged = $this->repos->images->listPaginated($filters, $page, $browseLimit, $sort, true);
+                $paged['items'] = array_map('enrich_image_orientation', $paged['items']);
+            }
             $items = $paged['items'];
             $totalPublishedCount = $paged['total'];
             $limit = $browseLimit;
@@ -235,6 +267,7 @@ final class GalleryController
             'colById' => $colById,
             'activeCollection' => $activeCollection,
             'licenseCode' => $licenseCode,
+            'orientation' => $orientation,
             'licenses' => license_catalog(),
             'limit' => $limit,
             'sort' => $sort,
@@ -258,6 +291,7 @@ final class GalleryController
             return;
         }
 
+        $image = enrich_image_orientation($image);
         $collection = $this->repos->collections->findById((string) ($image['collection_id'] ?? ''));
         $lic = license_info((string) ($image['license_code'] ?? ''), (string) ($image['license_url'] ?? ''));
 
@@ -325,6 +359,7 @@ final class GalleryController
         $query = trim((string) ($_GET['q'] ?? ''));
         $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
         $licenseCode = trim((string) ($_GET['license'] ?? ''));
+        $orientation = normalize_orientation(isset($_GET['orientation']) ? (string) $_GET['orientation'] : '');
         $limit = isset($_GET['limit']) ? max(1, min(100, (int) $_GET['limit'])) : AppConfig::defaultTopK();
         $mode = (string) ($_GET['mode'] ?? 'hybrid');
         if (!in_array($mode, ['hybrid', 'vision_only', 'meta_only'], true)) {
@@ -353,8 +388,10 @@ final class GalleryController
         }
 
         $formatItem = static function (array $img, ?array $scoreData) use ($colById): array {
+            $img = enrich_image_orientation($img);
             $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
             $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
+            $ori = (string) ($img['orientation'] ?? '');
             return [
                 'id' => (string) $img['id'],
                 'title' => (string) $img['title'],
@@ -370,6 +407,10 @@ final class GalleryController
                 'license_label' => $lic['label'],
                 'license_url' => $lic['url'],
                 'attribution_note' => (string) ($img['attribution_note'] ?? ''),
+                'width' => (int) ($img['width'] ?? 0),
+                'height' => (int) ($img['height'] ?? 0),
+                'orientation' => $ori,
+                'orientation_label' => orientation_label($ori),
                 'score' => $scoreData !== null ? (float) ($scoreData['score'] ?? 0.0) : null,
                 'vision_score' => $scoreData !== null ? (float) ($scoreData['vision_score'] ?? 0.0) : null,
                 'meta_score' => $scoreData['meta_score'] ?? null,
@@ -385,22 +426,41 @@ final class GalleryController
             if ($licenseCode !== '') {
                 $filters['license_code'] = $licenseCode;
             }
-            $list = array_slice($this->repos->images->list($filters, true), 0, $limit);
+            $allList = $this->repos->images->list($filters, true);
+            if ($orientation !== '') {
+                $allList = array_values(array_filter(
+                    $allList,
+                    static fn(array $img): bool => image_dimensions_and_orientation($img)['orientation'] === $orientation
+                ));
+            }
+            $list = array_slice($allList, 0, $limit);
             $out = array_map(static fn(array $img): array => $formatItem($img, null), $list);
             json_response([
                 'status' => 'ok',
                 'query' => '',
+                'orientation' => $orientation,
                 'count' => count($out),
                 'results' => $out,
             ], 200, true);
         }
 
         $this->sync->ensurePythonVectorsLoaded();
-        $candidateIds = $this->repos->images->listPublishedIds($activeColId, $licenseCode !== '' ? $licenseCode : null);
+        $candidateIds = $this->listPublishedCandidateIds($activeColId, $licenseCode !== '' ? $licenseCode : null, $orientation);
         if (empty($candidateIds)) {
+            $this->logSearchSafe([
+                'query_text' => $query,
+                'search_type' => 'text',
+                'collection_slug' => $collectionSlug,
+                'license_code' => $licenseCode,
+                'orientation' => $orientation,
+                'result_count' => 0,
+                'top_score' => 0.0,
+                'latency_ms' => 0,
+            ]);
             json_response([
                 'status' => 'ok',
                 'query' => $query,
+                'orientation' => $orientation,
                 'count' => 0,
                 'results' => [],
             ], 200, true);
@@ -432,14 +492,32 @@ final class GalleryController
             if (!isset($foundMap[$imgId])) {
                 continue;
             }
-            $out[] = $formatItem($foundMap[$imgId], $scoreMap[$imgId]);
+            $formatted = $formatItem($foundMap[$imgId], $scoreMap[$imgId]);
+            if ($orientation !== '' && $formatted['orientation'] !== $orientation) {
+                continue;
+            }
+            $out[] = $formatted;
         }
+
+        $latencyMs = (int) ($res['data']['latency_ms'] ?? 0);
+        $topScore = !empty($out) ? (float) ($out[0]['score'] ?? 0.0) : 0.0;
+        $this->logSearchSafe([
+            'query_text' => $query,
+            'search_type' => 'text',
+            'collection_slug' => $collectionSlug,
+            'license_code' => $licenseCode,
+            'orientation' => $orientation,
+            'result_count' => count($out),
+            'top_score' => $topScore,
+            'latency_ms' => $latencyMs,
+        ]);
 
         json_response([
             'status' => 'ok',
             'query' => $query,
             'mode' => $mode,
-            'latency_ms' => (int) ($res['data']['latency_ms'] ?? 0),
+            'orientation' => $orientation,
+            'latency_ms' => $latencyMs,
             'count' => count($out),
             'results' => $out,
         ], 200, true);
@@ -871,6 +949,7 @@ final class GalleryController
 
         $collectionSlug = trim((string) ($_POST['collection'] ?? $_GET['collection'] ?? ''));
         $licenseCode = trim((string) ($_POST['license'] ?? $_GET['license'] ?? ''));
+        $orientation = normalize_orientation((string) ($_POST['orientation'] ?? $_GET['orientation'] ?? ''));
         $limit = isset($_POST['limit']) ? max(1, min(36, (int) $_POST['limit'])) : (isset($_GET['limit']) ? max(1, min(36, (int) $_GET['limit'])) : 12);
 
         $collections = $this->repos->collections->all(true);
@@ -901,7 +980,23 @@ final class GalleryController
         }
 
         $publishedImages = $this->repos->images->list($filters, true);
+        if ($orientation !== '') {
+            $publishedImages = array_values(array_filter(
+                $publishedImages,
+                static fn(array $img): bool => image_dimensions_and_orientation($img)['orientation'] === $orientation
+            ));
+        }
         if (empty($publishedImages)) {
+            $this->logSearchSafe([
+                'query_text' => '[Tìm bằng ảnh]',
+                'search_type' => 'image',
+                'collection_slug' => $collectionSlug,
+                'license_code' => $licenseCode,
+                'orientation' => $orientation,
+                'result_count' => 0,
+                'top_score' => 0.0,
+                'latency_ms' => 0,
+            ]);
             json_response([
                 'status' => 'ok',
                 'mode' => 'reverse_image',
@@ -915,7 +1010,7 @@ final class GalleryController
         $candidateIds = [];
         foreach ($publishedImages as $img) {
             $id = (string) $img['id'];
-            $byId[$id] = $img;
+            $byId[$id] = enrich_image_orientation($img);
             $candidateIds[] = $id;
         }
 
@@ -944,6 +1039,7 @@ final class GalleryController
             $lic = license_info((string) ($img['license_code'] ?? ''), (string) ($img['license_url'] ?? ''));
             $col = $colById[(string) ($img['collection_id'] ?? '')] ?? null;
             $simScore = (float) ($hit['vision_score'] ?? $hit['score'] ?? 0.0);
+            $ori = (string) ($img['orientation'] ?? '');
             $enriched[] = [
                 'id' => $imgId,
                 'title' => (string) $img['title'],
@@ -959,19 +1055,115 @@ final class GalleryController
                 'original_url' => absolute_url((string) $img['file_path']),
                 'thumb_url' => absolute_url((string) $img['thumb_path']),
                 'detail_url' => '/image/' . urlencode($imgId),
+                'width' => (int) ($img['width'] ?? 0),
+                'height' => (int) ($img['height'] ?? 0),
+                'orientation' => $ori,
+                'orientation_label' => orientation_label($ori),
                 'vision_score' => round($simScore, 4),
                 'similarity_pct' => (int) max(1, min(99, round($simScore * 100))),
             ];
         }
 
+        $latencyMs = (int) ($res['data']['latency_ms'] ?? 0);
+        $topScore = !empty($enriched) ? (float) ($enriched[0]['vision_score'] ?? 0.0) : 0.0;
+        $this->logSearchSafe([
+            'query_text' => '[Tìm bằng ảnh]',
+            'search_type' => 'image',
+            'collection_slug' => $collectionSlug,
+            'license_code' => $licenseCode,
+            'orientation' => $orientation,
+            'result_count' => count($enriched),
+            'top_score' => $topScore,
+            'latency_ms' => $latencyMs,
+        ]);
+
         json_response([
             'status' => 'ok',
             'mode' => 'reverse_image',
+            'orientation' => $orientation,
             'total_candidates' => (int) ($res['data']['total_candidates'] ?? count($candidateIds)),
             'count' => count($enriched),
-            'latency_ms' => (int) ($res['data']['latency_ms'] ?? 0),
+            'latency_ms' => $latencyMs,
             'results' => $enriched,
         ], 200, true);
+    }
+
+    /**
+     * Trả về danh sách ID ảnh đang published phù hợp bộ sưu tập, giấy phép và khổ ảnh (nếu có).
+     * @return list<string>
+     */
+    private function listPublishedCandidateIds(?string $collectionId, ?string $licenseCode, string $orientation): array
+    {
+        if ($orientation === '') {
+            return $this->repos->images->listPublishedIds($collectionId, $licenseCode);
+        }
+        $filters = ['status' => 'published'];
+        if ($collectionId !== null && $collectionId !== '') {
+            $filters['collection_id'] = $collectionId;
+        }
+        if ($licenseCode !== null && $licenseCode !== '') {
+            $filters['license_code'] = $licenseCode;
+        }
+        $rows = $this->repos->images->list($filters, true);
+        $ids = [];
+        foreach ($rows as $img) {
+            if (image_dimensions_and_orientation($img)['orientation'] === $orientation) {
+                $ids[] = (string) $img['id'];
+            }
+        }
+        return $ids;
+    }
+
+    /**
+     * Phân trang an toàn kết hợp bộ lọc khổ ảnh (tương thích cả ảnh cũ chưa lưu width/height trong DB).
+     * @return array{items:list<array>,total:int,page:int,per_page:int,total_pages:int}
+     */
+    private function paginateWithOrientation(array $filters, string $orientation, int $page, int $perPage, string $sort): array
+    {
+        $all = $this->repos->images->list($filters, true);
+        $matched = [];
+        foreach ($all as $img) {
+            $enriched = enrich_image_orientation($img);
+            if (($enriched['orientation'] ?? '') === $orientation) {
+                $matched[] = $enriched;
+            }
+        }
+
+        usort($matched, static function (array $a, array $b) use ($sort): int {
+            return match ($sort) {
+                'title_asc' => strcmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? ''))
+                    ?: strcmp((string) ($a['id'] ?? ''), (string) ($b['id'] ?? '')),
+                'license' => strcmp((string) ($a['license_code'] ?? ''), (string) ($b['license_code'] ?? ''))
+                    ?: strcmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? '')),
+                default => strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? ''))
+                    ?: strcmp((string) ($a['id'] ?? ''), (string) ($b['id'] ?? '')),
+            };
+        });
+
+        $total = count($matched);
+        $totalPages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($page, $totalPages));
+        $offset = ($page - 1) * $perPage;
+
+        return [
+            'items' => array_slice($matched, $offset, $perPage),
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total_pages' => $totalPages,
+        ];
+    }
+
+    /**
+     * Ghi nhật ký tìm kiếm theo cơ chế fail-safe (không bao giờ làm gián đoạn luồng tìm kiếm chính).
+     */
+    private function logSearchSafe(array $payload): void
+    {
+        try {
+            $this->repos->searchLogs->record($payload);
+        } catch (\Throwable) {
+            // Bỏ qua lặng lẽ nếu bảng/collection chưa sẵn sàng
+        }
     }
 
     private static function stripVietnameseAccents(string $text): string

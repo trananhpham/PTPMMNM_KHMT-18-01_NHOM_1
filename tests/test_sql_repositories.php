@@ -16,6 +16,7 @@ use App\Repositories\Sql\SqlCollectionRepository;
 use App\Repositories\Sql\SqlEmbeddingRepository;
 use App\Repositories\Sql\SqlEvalQueryRepository;
 use App\Repositories\Sql\SqlImageRepository;
+use App\Repositories\Sql\SqlSearchLogRepository;
 use App\Repositories\Sql\SqlUserRepository;
 
 function assert_true(bool $cond, string $msg): void
@@ -85,6 +86,9 @@ $imgRepo->create([
     'thumb_path' => 'storage/uploads/thumbs/i-1.jpg',
     'mime_type' => 'image/jpeg',
     'file_size_bytes' => 12345,
+    'width' => 1280,
+    'height' => 853,
+    'orientation' => 'landscape',
     'file_sha256' => $sha,
     'author_name' => 'Tác giả SQL',
     'source_url' => 'https://commons.wikimedia.org/wiki/File:Test.jpg',
@@ -129,9 +133,45 @@ $qFound = $evalRepo->findByIdWithTargets('q-1');
 assert_true($qFound !== null && $qFound['exact_image_ids'] === ['i-1'], 'SqlEvalQueryRepository createQuery, setTargets & findByIdWithTargets');
 assert_true($evalRepo->deleteQuery('q-1') === true, 'SqlEvalQueryRepository deleteQuery');
 
+// 6. Test SqlSearchLogRepository (Plan C Analytics)
+$logRepo = new SqlSearchLogRepository($pdo);
+$logRepo->record([
+    'query_text' => 'phòng máy có bảng trắng',
+    'search_type' => 'text',
+    'collection_slug' => 'phong-may',
+    'orientation' => 'landscape',
+    'result_count' => 5,
+    'top_score' => 0.96,
+    'latency_ms' => 42,
+]);
+$logRepo->record([
+    'query_text' => 'truy vấn không tồn tại xyz',
+    'search_type' => 'text',
+    'result_count' => 0,
+    'top_score' => 0.0,
+    'latency_ms' => 30,
+]);
+$logRepo->record([
+    'query_text' => '[Tìm bằng ảnh]',
+    'search_type' => 'image',
+    'result_count' => 6,
+    'top_score' => 0.99,
+    'latency_ms' => 85,
+]);
+
+$sum = $logRepo->summary(30);
+assert_true($sum['total_searches'] === 3 && $sum['with_results_count'] === 2 && $sum['zero_results_count'] === 1, 'SqlSearchLogRepository summary KPI chính xác');
+$topQ = $logRepo->topQueries(10, 30);
+assert_true(count($topQ) === 2, 'SqlSearchLogRepository topQueries lọc riêng text');
+$zeroQ = $logRepo->zeroResultQueries(10, 30);
+assert_true(count($zeroQ) === 1 && $zeroQ[0]['query_text'] === 'truy vấn không tồn tại xyz', 'SqlSearchLogRepository zeroResultQueries chính xác');
+$trend = $logRepo->dailyTrend(14);
+assert_true(count($trend) === 14 && $trend[13]['total'] === 3 && $trend[13]['zero_count'] === 1, 'SqlSearchLogRepository dailyTrend 14 ngày liên tiếp');
+assert_true(count($logRepo->recent(10, 30)) === 3, 'SqlSearchLogRepository recent trả đủ bản ghi');
+
 // Xóa ảnh & bộ sưu tập
 assert_true($imgRepo->delete('i-1') === true, 'SqlImageRepository delete (cascade embedding)');
 assert_true(count($embRepo->all()) === 0, 'Foreign key ON DELETE CASCADE xóa sạch image_embeddings');
 assert_true($colRepo->delete('c-1') === true, 'SqlCollectionRepository delete');
 
-echo "=== TẤT CẢ 5 LỚP SQL PDO REPOSITORIES ĐẠT 100% ===\n";
+echo "=== TẤT CẢ 6 LỚP SQL PDO REPOSITORIES ĐẠT 100% ===\n";

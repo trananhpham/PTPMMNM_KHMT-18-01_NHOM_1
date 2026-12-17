@@ -28,9 +28,18 @@
         <?php endforeach; ?>
       </select>
     </div>
+    <div class="form-group" style="max-width:155px;">
+      <label for="embed-orientation">Khổ ảnh</label>
+      <select id="embed-orientation" name="orientation">
+        <option value="">Tất cả khổ</option>
+        <option value="landscape" <?= ($orientation ?? '') === 'landscape' ? 'selected' : '' ?>>Ảnh ngang</option>
+        <option value="portrait" <?= ($orientation ?? '') === 'portrait' ? 'selected' : '' ?>>Ảnh dọc</option>
+        <option value="square" <?= ($orientation ?? '') === 'square' ? 'selected' : '' ?>>Ảnh vuông</option>
+      </select>
+    </div>
     <input type="hidden" name="limit" value="<?= (int) $limit ?>">
     <button type="submit" class="btn btn-primary">Tìm</button>
-    <?php if ($query !== ''): ?>
+    <?php if ($query !== '' || ($orientation ?? '') !== ''): ?>
       <a class="btn btn-secondary" href="<?= e(absolute_url('/embed' . ($activeCollection ? '?collection=' . urlencode((string) $activeCollection['slug']) : ''))) ?>">Xóa</a>
     <?php endif; ?>
   </form>

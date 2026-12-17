@@ -1483,3 +1483,256 @@ table.data-table tbody tr:last-child td {
   padding: 0.18rem 0.56rem;
   border-radius: 999px;
 }
+
+/* ==========================================================================
+   PLAN C: ORIENTATION BADGE & ADMIN ANALYTICS DASHBOARD (FOREST & SAGE)
+   ========================================================================== */
+.badge-orientation {
+  background: var(--iv-olive);
+  border: 1px solid var(--iv-moss);
+  color: var(--iv-forest);
+  font-weight: 700;
+}
+
+.analytics-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.analytics-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--iv-forest);
+  opacity: 0.78;
+}
+.analytics-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+.analytics-range-pills {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--iv-olive);
+  border: 1px solid var(--iv-sage);
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.analytics-kpi-card {
+  margin-bottom: 0;
+  padding: 1.2rem 1.35rem;
+  background: var(--iv-surface);
+  border: 1px solid var(--iv-border);
+  border-radius: 1.75rem;
+  transition: transform 0.45s var(--iv-ease), box-shadow 0.45s var(--iv-ease);
+}
+.analytics-kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -18px rgba(1, 71, 46, 0.26);
+}
+.analytics-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--iv-muted);
+}
+.analytics-kpi-value {
+  font-family: "Anton", Impact, sans-serif;
+  font-size: 2.35rem;
+  line-height: 1.08;
+  color: var(--iv-forest);
+  margin: 0.35rem 0 0.28rem;
+  letter-spacing: -0.02em;
+}
+.analytics-kpi-unit {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--iv-muted);
+}
+.analytics-kpi-sub {
+  font-size: 0.82rem;
+  color: var(--iv-muted);
+}
+
+.analytics-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.analytics-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.8rem;
+  color: var(--iv-muted);
+}
+.analytics-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+}
+.legend-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.legend-hit {
+  background: var(--iv-forest);
+}
+.legend-zero {
+  background: #b45309;
+}
+
+.analytics-trend-chart {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.45rem;
+  align-items: end;
+  padding: 0.85rem 0.65rem 0.4rem;
+  border-radius: 1.35rem;
+  background: var(--iv-olive);
+  border: 1px solid var(--iv-sage);
+}
+.trend-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.32rem;
+  min-width: 0;
+}
+.trend-val {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--iv-forest);
+  min-height: 1rem;
+}
+.trend-bar-track {
+  width: 100%;
+  max-width: 34px;
+  height: 132px;
+  border-radius: 999px;
+  background: rgba(1, 71, 46, 0.08);
+  display: flex;
+  align-items: flex-end;
+  padding: 3px;
+  overflow: hidden;
+}
+.trend-bar-stack {
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: height 0.6s var(--iv-ease);
+}
+.trend-bar-stack.is-empty {
+  background: rgba(1, 71, 46, 0.14);
+}
+.trend-seg-hit {
+  display: block;
+  width: 100%;
+  background: var(--iv-forest);
+}
+.trend-seg-zero {
+  display: block;
+  width: 100%;
+  background: #b45309;
+}
+.trend-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--iv-muted);
+  white-space: nowrap;
+}
+
+.analytics-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+  margin-bottom: 1.25rem;
+}
+.analytics-two-col > .panel {
+  margin-bottom: 0;
+}
+
+.analytics-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+.dist-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.28rem;
+  font-size: 0.87rem;
+}
+.dist-link {
+  color: var(--iv-forest);
+  font-weight: 600;
+  text-decoration: none;
+}
+.dist-link:hover {
+  text-decoration: underline;
+}
+.dist-meta {
+  color: var(--iv-muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.dist-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--iv-olive);
+  border: 1px solid rgba(1, 71, 46, 0.1);
+  overflow: hidden;
+}
+.dist-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--iv-forest);
+  transition: width 0.6s var(--iv-ease);
+}
+.dist-fill-moss {
+  background: linear-gradient(90deg, var(--iv-forest), var(--iv-moss));
+}
+
+@media (max-width: 1120px) {
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 680px) {
+  .analytics-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .analytics-trend-chart {
+    gap: 0.25rem;
+  }
+  .trend-label {
+    font-size: 0.62rem;
+  }
+}

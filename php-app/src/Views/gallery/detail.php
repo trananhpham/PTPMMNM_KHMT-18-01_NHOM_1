@@ -41,6 +41,22 @@ $detailPayload = json_encode([
 
   <div>
     <h1 style="margin-top:0;font-size:1.35rem;"><?= e((string) $image['title']) ?></h1>
+    <?php
+      $imgWidth = (int) ($image['width'] ?? 0);
+      $imgHeight = (int) ($image['height'] ?? 0);
+      $imgOri = normalize_orientation(isset($image['orientation']) ? (string) $image['orientation'] : '');
+      $imgOriLabel = orientation_label($imgOri);
+    ?>
+    <?php if ($imgOriLabel !== '' || ($imgWidth > 0 && $imgHeight > 0)): ?>
+      <div class="inline-actions" style="margin-bottom:0.65rem;">
+        <span class="badge badge-orientation">
+          <?= e($imgOriLabel !== '' ? $imgOriLabel : 'Kích thước') ?><?= ($imgWidth > 0 && $imgHeight > 0) ? (' · ' . $imgWidth . '×' . $imgHeight) : '' ?>
+        </span>
+        <?php if ($imgOri !== ''): ?>
+          <a href="/gallery?orientation=<?= urlencode($imgOri) ?>" class="badge" style="text-decoration:none;">Xem ảnh cùng khổ &rarr;</a>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
     <?php if (($image['status'] ?? '') !== 'published'): ?>
       <div class="alert alert-warning">Ảnh này đang ở trạng thái <strong><?= e((string) $image['status']) ?></strong> (chỉ quản trị viên nhìn thấy).</div>
     <?php endif; ?>
@@ -93,7 +109,12 @@ $detailPayload = json_encode([
       </tr>
       <tr>
         <th>Định dạng / Dung lượng</th>
-        <td><?= e((string) $image['mime_type']) ?> · <?= number_format(((int) $image['file_size_bytes']) / 1024, 1) ?> KB</td>
+        <td>
+          <?= e((string) $image['mime_type']) ?> · <?= number_format(((int) $image['file_size_bytes']) / 1024, 1) ?> KB
+          <?php if (($imgWidth ?? 0) > 0 && ($imgHeight ?? 0) > 0): ?>
+            · <?= (int) $imgWidth ?>×<?= (int) $imgHeight ?> px<?= !empty($imgOriLabel) ? ' (' . e($imgOriLabel) . ')' : '' ?>
+          <?php endif; ?>
+        </td>
       </tr>
       <tr>
         <th>Mã định danh ảnh</th>

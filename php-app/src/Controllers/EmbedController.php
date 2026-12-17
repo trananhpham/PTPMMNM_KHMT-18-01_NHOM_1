@@ -30,6 +30,7 @@ final class EmbedController
 
         $query = trim((string) ($_GET['q'] ?? ''));
         $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
+        $orientation = normalize_orientation(isset($_GET['orientation']) ? (string) $_GET['orientation'] : '');
         $limit = isset($_GET['limit']) ? max(1, min(30, (int) $_GET['limit'])) : AppConfig::defaultTopK();
 
         $collections = $this->repos->collections->all(true);
@@ -48,7 +49,20 @@ final class EmbedController
 
         if ($query !== '') {
             $this->sync->ensurePythonVectorsLoaded();
-            $candidateIds = $this->repos->images->listPublishedIds($activeColId);
+            if ($orientation !== '') {
+                $filters = ['status' => 'published'];
+                if ($activeColId !== null) {
+                    $filters['collection_id'] = $activeColId;
+                }
+                $candidateIds = [];
+                foreach ($this->repos->images->list($filters, true) as $rowImg) {
+                    if (image_dimensions_and_orientation($rowImg)['orientation'] === $orientation) {
+                        $candidateIds[] = (string) $rowImg['id'];
+                    }
+                }
+            } else {
+                $candidateIds = $this->repos->images->listPublishedIds($activeColId);
+            }
             if (!empty($candidateIds)) {
                 $res = $this->python->search($query, $candidateIds, $limit, 'hybrid', AppConfig::hybridAlpha(), true);
                 if (!$res['ok'] || !is_array($res['data'])) {
@@ -66,7 +80,10 @@ final class EmbedController
                     $foundMap = $this->repos->images->findByIds($rankedIds, true);
                     foreach ($rankedIds as $imgId) {
                         if (isset($foundMap[$imgId])) {
-                            $img = $foundMap[$imgId];
+                            $img = enrich_image_orientation($foundMap[$imgId]);
+                            if ($orientation !== '' && ($img['orientation'] ?? '') !== $orientation) {
+                                continue;
+                            }
                             $img['_score'] = $scoreMap[$imgId];
                             $items[] = $img;
                         }
@@ -78,7 +95,14 @@ final class EmbedController
             if ($activeColId !== null) {
                 $filters['collection_id'] = $activeColId;
             }
-            $items = array_slice($this->repos->images->list($filters, true), 0, $limit);
+            $allItems = $this->repos->images->list($filters, true);
+            if ($orientation !== '') {
+                $allItems = array_values(array_filter(
+                    $allItems,
+                    static fn(array $img): bool => image_dimensions_and_orientation($img)['orientation'] === $orientation
+                ));
+            }
+            $items = array_slice($allItems, 0, $limit);
         }
 
         render_view('embed/widget', [
@@ -87,6 +111,7 @@ final class EmbedController
             'collections' => $collections,
             'colById' => $colById,
             'activeCollection' => $activeCollection,
+            'orientation' => $orientation,
             'limit' => $limit,
             'items' => $items,
             'searchError' => $searchError,
@@ -97,12 +122,16 @@ final class EmbedController
     {
         $collections = $this->repos->collections->all(true);
         $selectedSlug = trim((string) ($_GET['collection'] ?? ''));
+        $selectedOrientation = normalize_orientation(isset($_GET['orientation']) ? (string) $_GET['orientation'] : '');
         $sampleQuery = trim((string) ($_GET['q'] ?? 'phòng máy có bảng trắng'));
         $limit = isset($_GET['limit']) ? max(1, min(30, (int) $_GET['limit'])) : 6;
 
         $params = [];
         if ($selectedSlug !== '') {
             $params['collection'] = $selectedSlug;
+        }
+        if ($selectedOrientation !== '') {
+            $params['orientation'] = $selectedOrientation;
         }
         if ($sampleQuery !== '') {
             $params['q'] = $sampleQuery;
@@ -116,6 +145,7 @@ final class EmbedController
             'pageTitle' => 'Nhúng thư viện ảnh sang trang khác',
             'collections' => $collections,
             'selectedSlug' => $selectedSlug,
+            'selectedOrientation' => $selectedOrientation,
             'sampleQuery' => $sampleQuery,
             'limit' => $limit,
             'embedUrl' => $embedUrl,

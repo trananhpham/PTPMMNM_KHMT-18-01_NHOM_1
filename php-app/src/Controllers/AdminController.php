@@ -264,6 +264,9 @@ final class AdminController
             'thumb_path' => $stored['thumb_path'],
             'mime_type' => $fileInfo['mime'],
             'file_size_bytes' => $fileInfo['size'],
+            'width' => (int) ($fileInfo['width'] ?? 0),
+            'height' => (int) ($fileInfo['height'] ?? 0),
+            'orientation' => (string) ($fileInfo['orientation'] ?? ''),
             'file_sha256' => $fileInfo['sha256'],
             'author_name' => $authorName,
             'source_url' => $sourceUrl,
@@ -674,6 +677,9 @@ final class AdminController
                     'thumb_path' => $stored['thumb_path'],
                     'mime_type' => $fileInfo['mime'],
                     'file_size_bytes' => $fileInfo['size'],
+                    'width' => (int) ($fileInfo['width'] ?? 0),
+                    'height' => (int) ($fileInfo['height'] ?? 0),
+                    'orientation' => (string) ($fileInfo['orientation'] ?? ''),
                     'file_sha256' => $fileInfo['sha256'],
                     'author_name' => $author,
                     'source_url' => $source,
@@ -799,5 +805,145 @@ final class AdminController
             'suggested_tags' => $res['data']['suggested_tags'] ?? [],
             'latency_ms' => (int) ($res['data']['latency_ms'] ?? 0),
         ], 200);
+    }
+
+    /**
+     * Màn hình Quản trị Thống kê & Phân tích truy vấn (GET /admin/analytics).
+     */
+    public function analyticsIndex(): void
+    {
+        $this->requireAdmin();
+
+        $daysParam = isset($_GET['days']) ? (int) $_GET['days'] : 30;
+        if (!in_array($daysParam, [7, 30, 0], true)) {
+            $daysParam = 30;
+        }
+
+        $summary = [
+            'total_searches' => 0,
+            'text_searches' => 0,
+            'image_searches' => 0,
+            'with_results_count' => 0,
+            'zero_results_count' => 0,
+            'hit_rate_pct' => 0.0,
+            'zero_rate_pct' => 0.0,
+            'avg_latency_ms' => 0.0,
+        ];
+        $topQueries = [];
+        $zeroQueries = [];
+        $dailyTrend = [];
+        $analyticsWarning = null;
+
+        try {
+            $summary = $this->repos->searchLogs->summary($daysParam);
+            $topQueries = $this->repos->searchLogs->topQueries(15, $daysParam);
+            $zeroQueries = $this->repos->searchLogs->zeroResultQueries(15, $daysParam);
+            $dailyTrend = $this->repos->searchLogs->dailyTrend(14);
+        } catch (Throwable $e) {
+            $analyticsWarning = 'Chưa đọc được nhật ký tìm kiếm: ' . $e->getMessage();
+        }
+
+        // Phân bố kho ảnh công bố theo Bộ sưu tập và theo 3 Khổ ảnh
+        $collections = $this->repos->collections->all(false);
+        $published = $this->repos->images->list(['status' => 'published'], true);
+        $colCounts = [];
+        foreach ($collections as $c) {
+            $colCounts[(string) $c['id']] = [
+                'id' => (string) $c['id'],
+                'name' => (string) $c['name'],
+                'slug' => (string) $c['slug'],
+                'count' => 0,
+            ];
+        }
+        $orientationCounts = [
+            'landscape' => 0,
+            'portrait' => 0,
+            'square' => 0,
+            'unknown' => 0,
+        ];
+        foreach ($published as $img) {
+            $cid = (string) ($img['collection_id'] ?? '');
+            if (isset($colCounts[$cid])) {
+                $colCounts[$cid]['count']++;
+            }
+            $ori = image_dimensions_and_orientation($img)['orientation'];
+            if (isset($orientationCounts[$ori])) {
+                $orientationCounts[$ori]++;
+            } else {
+                $orientationCounts['unknown']++;
+            }
+        }
+        $collectionDist = array_values($colCounts);
+        usort($collectionDist, static fn(array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        render_view('admin/analytics', [
+            'pageTitle' => 'Thống kê & Phân tích truy vấn',
+            'days' => $daysParam,
+            'summary' => $summary,
+            'topQueries' => $topQueries,
+            'zeroQueries' => $zeroQueries,
+            'dailyTrend' => $dailyTrend,
+            'collectionDist' => $collectionDist,
+            'orientationCounts' => $orientationCounts,
+            'totalPublished' => count($published),
+            'analyticsWarning' => $analyticsWarning,
+        ]);
+    }
+
+    /**
+     * Xuất báo cáo nhật ký tìm kiếm ra tệp CSV chuẩn UTF-8 BOM (GET /admin/analytics/export).
+     */
+    public function exportAnalyticsCsv(): void
+    {
+        $this->requireAdmin();
+
+        $daysParam = isset($_GET['days']) ? (int) $_GET['days'] : 30;
+        if (!in_array($daysParam, [7, 30, 0], true)) {
+            $daysParam = 30;
+        }
+
+        $rows = [];
+        try {
+            $rows = $this->repos->searchLogs->recent(1000, $daysParam);
+        } catch (Throwable) {
+            $rows = [];
+        }
+
+        $filename = 'search-analytics-' . date('Ymd-His') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('X-Content-Type-Options: nosniff');
+
+        // UTF-8 BOM để Microsoft Excel mở đúng dấu tiếng Việt
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        if ($out !== false) {
+            fputcsv($out, [
+                'created_at',
+                'search_type',
+                'query_text',
+                'collection_slug',
+                'license_code',
+                'orientation',
+                'result_count',
+                'top_score',
+                'latency_ms',
+            ]);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    (string) ($r['created_at'] ?? ''),
+                    (string) ($r['search_type'] ?? 'text'),
+                    (string) ($r['query_text'] ?? ''),
+                    (string) ($r['collection_slug'] ?? ''),
+                    (string) ($r['license_code'] ?? ''),
+                    (string) ($r['orientation'] ?? ''),
+                    (int) ($r['result_count'] ?? 0),
+                    round((float) ($r['top_score'] ?? 0.0), 4),
+                    (int) ($r['latency_ms'] ?? 0),
+                ]);
+            }
+            fclose($out);
+        }
+        exit;
     }
 }

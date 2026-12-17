@@ -9,18 +9,21 @@ use App\Repositories\Contracts\CollectionRepositoryInterface;
 use App\Repositories\Contracts\EmbeddingRepositoryInterface;
 use App\Repositories\Contracts\EvalQueryRepositoryInterface;
 use App\Repositories\Contracts\ImageRepositoryInterface;
+use App\Repositories\Contracts\SearchLogRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\Mongo\MongoBridgeClient;
 use App\Repositories\Mongo\MongoCollectionRepository;
 use App\Repositories\Mongo\MongoEmbeddingRepository;
 use App\Repositories\Mongo\MongoEvalQueryRepository;
 use App\Repositories\Mongo\MongoImageRepository;
+use App\Repositories\Mongo\MongoSearchLogRepository;
 use App\Repositories\Mongo\MongoUserRepository;
 use App\Repositories\Sql\PdoConnection;
 use App\Repositories\Sql\SqlCollectionRepository;
 use App\Repositories\Sql\SqlEmbeddingRepository;
 use App\Repositories\Sql\SqlEvalQueryRepository;
 use App\Repositories\Sql\SqlImageRepository;
+use App\Repositories\Sql\SqlSearchLogRepository;
 use App\Repositories\Sql\SqlUserRepository;
 
 /**
@@ -34,6 +37,7 @@ final class RepositoryFactory
     public ImageRepositoryInterface $images;
     public EmbeddingRepositoryInterface $embeddings;
     public EvalQueryRepositoryInterface $evalQueries;
+    public SearchLogRepositoryInterface $searchLogs;
 
     public function __construct()
     {
@@ -45,6 +49,7 @@ final class RepositoryFactory
             $this->images = new MongoImageRepository($client);
             $this->embeddings = new MongoEmbeddingRepository($client);
             $this->evalQueries = new MongoEvalQueryRepository($client);
+            $this->searchLogs = new MongoSearchLogRepository($client);
             return;
         }
 
@@ -54,5 +59,6 @@ final class RepositoryFactory
         $this->images = new SqlImageRepository($pdo);
         $this->embeddings = new SqlEmbeddingRepository($pdo);
         $this->evalQueries = new SqlEvalQueryRepository($pdo);
+        $this->searchLogs = new SqlSearchLogRepository($pdo);
     }
 }
