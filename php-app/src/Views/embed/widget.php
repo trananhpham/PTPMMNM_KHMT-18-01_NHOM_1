@@ -4,10 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($pageTitle ?? 'Thư viện ảnh nhúng') ?></title>
-  <link rel="stylesheet" href="<?= e(absolute_url('/assets/style.css')) ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= e(absolute_url('/assets/style.css?v=7')) ?>">
   <style>
-    body { background: #ffffff; padding: 0.75rem; }
-    .embed-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-bottom: 0.9rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--iv-border); }
+    body { background: #F5F5F7; padding: 1rem; }
+    .embed-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: end;
+      margin-bottom: 1rem;
+      padding: 0.95rem 1.05rem;
+      background: #FFFFFF;
+      border: 1px solid var(--iv-border);
+      border-radius: 18px;
+      box-shadow: var(--iv-shadow);
+    }
     .embed-bar .form-group { flex: 1 1 200px; }
   </style>
 </head>

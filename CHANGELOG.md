@@ -2,6 +2,22 @@
 
 Mọi thay đổi đáng chú ý của dự án **Kho ảnh tra cứu bằng mô tả tiếng Việt (Đề tài 21 — FIT4111)** được ghi nhận theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] — 2026-12-18
+### Added
+- **Thiết kế lại toàn bộ trang Landing theo phong cách Apple / Big Tech Studio (`#F5F5F7` / `#FFFFFF` / `#1D1D1F` / `#0071E3`):**
+  - **Header & Hero:** Thanh điều hướng Floating Glassmorphism tối giản, tiêu đề gõ chữ Zero-CLS (`Plus Jakarta Sans` / `Inter` / `JetBrains Mono`) và engine **WebGL2 3D Concave Tunnel + Apple Liquid Glass** (`hero-carousel.js`) dùng 10 ảnh thực tế tuyển chọn.
+  - **Section 2 — Kiến trúc lõi mã nguồn mở (`arch-showcase.css`):** 4 hàng chia tỷ lệ 1:1 kèm 4 Motion Graphics thuần GPU (tự dừng khi offscreen/ẩn tab), hiển thị dữ liệu thật từ MySQL 8 & SigLIP (`img-01`, `img-04`, `img-28`).
+  - **Section 3 — Tuyển chọn từ kho ảnh thật (`neural-vault.js`):** Không gian đen sâu với 36 ảnh thật, bung vệ tinh khi cuộn vào vùng nhìn, chuyển cảnh **Shared-Element FLIP** thu phóng mượt vào tâm kết hợp giải mã tọa độ vector 3 lớp.
+  - **Section 4 — Bộ sưu tập (`folder-albums.css` / `folder-albums.js`):** Xếp chồng bìa thư mục isometric 3D bắt đầu từ `ALBUM 01`, chỉ di chuyển khi di chuột lên dải thư mục (desktop) hoặc vuốt ngang (mobile/tablet).
+  - **Footer (`editorial-footer.css`):** Swiss Editorial Collage (`khoanh(vi)`, 5 ảnh thật tương tác, ô tra cứu nhanh, liên kết bản quyền TASL).
+
+### Changed
+- **Tối ưu hiệu năng máy yếu & tái cấu trúc module:** Cắt giảm 86% CSS thừa trong `landing.css` (2.003 → 272 dòng), tách `landing-ui.js` (bỏ nạp `app.js` 1.282 dòng và font `Anton` khỏi trang landing), giảm ~27× VRAM cực quang RGB Section 2, thay `filter: drop-shadow()` bằng `box-shadow` phần cứng cho 20 thư mục Section 4, trì hoãn nạp 36 ảnh Section 3 + `loading="lazy"` cho Section 4.
+- **Đồng bộ 100% giao diện trang bên trong & quản trị (`main.php`, `style.css`, `embed/*`, `gallery/*`, `admin/*`, `auth/login.php`):** Chuyển toàn bộ sidebar macOS Light Studio `#FFFFFF`, topbar Frosted Glass, nút pill Apple Blue `#0071E3`, khối mã API Deep Obsidian `#0F131C`, bộ font `Plus Jakarta Sans` / `Inter` / `JetBrains Mono` và khung nhúng `/embed` khớp hoàn toàn với trang ngoài; gỡ lớp lọc SVG `feTurbulence` toàn trang.
+
+### Fixed
+- **QA/QC Responsive đa thiết bị (`390×844`, `768×1024`, `1366×768`, `1920×1080`):** Sửa viền nút menu mặc định trên Mobile (`#yohaku-mobile-btn`), chống chồng lấn vệ tinh Section 3 trên iPad & Mobile bằng đo khung DOM thực tế, cân chỉnh khung chữ `khoanh(vi)` ở màn hình nhỏ (`0px` tràn ngang).
+
 ## [1.3.0] — 2026-12-18
 ### Added
 - **Kho dữ liệu 1.000 ảnh thật Wikimedia Commons (chuẩn TASL 100%):** Mở rộng kho ảnh lên tròn **1.000 ảnh** (`45` ảnh lõi + `955` ảnh mở rộng trên 8 bộ sưu tập, 87 chủ đề phong phú), đã kiểm định **0 ảnh không rõ tác giả**, **0 trùng lặp SHA-256/URL/tiêu đề** và 100% giấy phép mở (`CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`).

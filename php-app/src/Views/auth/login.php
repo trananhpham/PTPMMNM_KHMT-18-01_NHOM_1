@@ -1,4 +1,4 @@
-<section class="panel" style="max-width:440px;margin:2rem auto;border-top:4px solid var(--iv-navy);">
+<section class="panel" style="max-width:440px;margin:2rem auto;border-top:4px solid var(--iv-primary);">
   <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:0.75rem;">
     <span class="brand-emblem" aria-hidden="true">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
