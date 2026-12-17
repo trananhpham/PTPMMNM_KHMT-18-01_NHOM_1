@@ -148,7 +148,7 @@ $detailPayload = json_encode([
           (string) $license['url']
       );
     ?>
-    <div style="margin-top:1rem;background:#f8fafc;border:1px solid var(--iv-border);border-radius:8px;padding:0.75rem;font-size:0.86rem;">
+    <div style="margin-top:1rem;background:var(--iv-bg);border:1px solid var(--iv-border);border-radius:14px;padding:0.9rem 1rem;font-size:0.86rem;">
       <strong>Mẫu ghi công gợi ý (chuẩn Wikimedia TASL):</strong><br>
       <div style="margin:0.35rem 0 0.65rem;word-break:break-word;"><?= e($taslPlain) ?></div>
       <div class="inline-actions">

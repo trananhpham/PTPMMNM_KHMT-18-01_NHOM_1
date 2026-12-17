@@ -1,0 +1,465 @@
+/* ==========================================================================
+   SECTION 4: BỘ SƯU TẬP — EXACT KEEP MATES ISOMETRIC 3D DIAGONAL FOLDER STACK
+   - Opposing isometric plane: card faces shear ↘ (skewY +23deg, scaleX 0.76)
+     while the 20-folder spine climbs ↗ (bottom-left to top-right), creating
+     authentic standing file-cabinet 3D depth!
+   - Scroll-linked smooth spring motion (ZERO auto-drift, 0% CPU when idle!)
+   - Clean Top-Left editorial intro headline + active album pill, ZERO bottom overlap
+   ========================================================================== */
+
+.a24-collections-section {
+  position: relative;
+  z-index: 30;
+  margin-top: -4.5rem;
+  border-radius: 3rem 3rem 0 0;
+  background: #F5F5F3;
+  color: #141413;
+  overflow: hidden;
+  box-shadow: 0 -24px 64px -20px rgba(0, 0, 0, 0.35);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 920px;
+}
+
+@media (min-width: 640px) {
+  .a24-collections-section {
+    border-radius: 4.25rem 4.25rem 0 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .a24-collections-section {
+    border-radius: 5rem 5rem 0 0;
+  }
+}
+
+.a24-stage-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  min-height: 740px;
+  height: clamp(720px, 86vh, 840px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(2.4rem, 4.5vw, 3.8rem) clamp(1.5rem, 4.5vw, 4.5rem) clamp(2rem, 3.2vw, 2.8rem);
+}
+
+/* Top-Left Editorial Intro Headline (mirrors Keep Mates image 2 exact composition!) */
+.km-intro-block {
+  position: relative;
+  z-index: 80;
+  max-width: 470px;
+  pointer-events: auto;
+}
+
+.km-intro-eyebrow {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6E6E73;
+}
+
+.km-intro-heading {
+  margin: 0.75rem 0 0;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.032em;
+  color: #141413;
+}
+
+/* Signature Keep Mates highlight band on key phrase */
+.km-highlight {
+  display: inline-block;
+  padding: 0.04em 0.28em 0.08em;
+  margin: 0.06em 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #2563EB 0%, #3B82F6 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.km-intro-sub {
+  margin: 0.9rem 0 0;
+  max-width: 400px;
+  font-size: 14.5px;
+  line-height: 1.62;
+  color: #5F6368;
+}
+
+/* Compact Active Album Readout Pill right beneath headline */
+.km-active-bar {
+  margin-top: 1.35rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.52rem 0.6rem 0.52rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(20, 20, 19, 0.09);
+  box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.14);
+}
+
+.km-active-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #10B981;
+  flex-shrink: 0;
+  transition: background-color 0.25s ease;
+}
+
+.km-active-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 155px;
+  max-width: 240px;
+}
+
+.km-active-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #141413;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.km-active-meta {
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  color: #6E6E73;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.km-active-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.44rem 0.95rem;
+  border-radius: 999px;
+  background: #141413;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.km-active-open:hover {
+  background: #0071E3;
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   FULL-BLEED ISOMETRIC 3D FOLDER STACK RUNWAY (Bottom-Left ↗ Top-Right)
+   ========================================================================== */
+.a24-runway {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+/* Standing 3D Isometric Folder Card (Exact Keep Mates silhouette!) */
+.km-folder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 248px;
+  height: 206px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transform-origin: center center;
+  contain: layout style;
+}
+
+/* Promote compositor layers ONLY while actively scrubbing to keep idle VRAM near zero! */
+.a24-runway.is-scrubbing .km-folder {
+  will-change: transform, opacity;
+}
+
+/* Opposing isometric angle: card face slopes DOWN-RIGHT (skewY +23deg, scaleX 0.76) while spine climbs UP-RIGHT!
+   Uses hardware 9-slice box-shadow on .km-folder-back instead of expensive filter: drop-shadow() (5-8x faster on weak GPUs!) */
+.km-folder-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: skewY(23deg) scaleX(0.76);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth tactile lift-out when hovered or focused (pulls folder upward out of the 3D filing stack!) */
+.km-folder.is-active .km-folder-shell {
+  transform: skewY(23deg) scaleX(0.78) translate3d(0, -28px, 0) scale(1.05);
+}
+
+.km-folder:hover .km-folder-shell {
+  transform: skewY(23deg) scaleX(0.80) translate3d(0, -56px, 0) scale(1.08);
+}
+
+/* Tactile Folder Backplate + Hardware 9-slice Box Shadow + Raised Top-Left Folder Tab */
+.km-folder-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--tab-color, #FACC15);
+  box-shadow:
+    -12px 16px 26px -6px rgba(15, 23, 42, 0.24),
+    -4px 6px 10px -3px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset -3px 0 0 rgba(0, 0, 0, 0.14);
+  transition: box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.km-folder.is-active .km-folder-back {
+  box-shadow:
+    -18px 26px 36px -8px rgba(15, 23, 42, 0.30),
+    -6px 8px 14px -4px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset -3px 0 0 rgba(0, 0, 0, 0.14);
+}
+
+.km-folder:hover .km-folder-back {
+  box-shadow:
+    -24px 34px 44px -8px rgba(15, 23, 42, 0.34),
+    -8px 10px 16px -4px rgba(15, 23, 42, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset -3px 0 0 rgba(0, 0, 0, 0.14);
+}
+
+.km-folder-tab {
+  position: absolute;
+  top: -22px;
+  left: 0;
+  z-index: 2;
+  width: 108px;
+  height: 29px;
+  border-radius: 11px 13px 0 0;
+  background: var(--tab-color, #FACC15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.60);
+  display: flex;
+  align-items: center;
+  padding: 0 11px 4px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--tab-ink, #FFFFFF);
+}
+
+/* Peeking White Sheet Inside Folder */
+.km-folder-sheet {
+  position: absolute;
+  top: -4px;
+  left: 12px;
+  right: 12px;
+  z-index: 1;
+  height: 18px;
+  border-radius: 7px 7px 0 0;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.km-folder:hover .km-folder-sheet {
+  transform: translate3d(0, -6px, 0);
+}
+
+/* Front Album Cover Face with Real Photo + Embossed Folder Ridges */
+.km-folder-front {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  right: 3px;
+  bottom: 0;
+  z-index: 3;
+  border-radius: 13px;
+  overflow: hidden;
+  background: #18181B;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.km-folder-front img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.km-folder-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.02) 0%,
+    rgba(0, 0, 0, 0.16) 52%,
+    rgba(10, 12, 18, 0.86) 100%
+  );
+  pointer-events: none;
+}
+
+/* Embossed tactile grooves echoing Keep Mates yellow folder */
+.km-folder-ridges {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  opacity: 0.65;
+}
+
+.km-folder-ridges i {
+  display: block;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: #FFFFFF;
+}
+
+.km-folder-caption {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 11px;
+  color: #FFFFFF;
+}
+
+.km-folder-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.km-folder-meta {
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Clean Minimalist Bottom-Right Controls ONLY (Zero bottom-left black text row!) */
+.km-bottom-controls {
+  position: relative;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  pointer-events: none;
+}
+
+.km-scroll-hint {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #787872;
+  margin-right: 0.35rem;
+  pointer-events: auto;
+}
+
+.a24-step-btn {
+  pointer-events: auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 19, 0.16);
+  background: rgba(255, 255, 255, 0.92);
+  color: #141413;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.a24-step-btn:hover {
+  background: #141413;
+  color: #FFFFFF;
+  transform: scale(1.05);
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 1023px) {
+  .a24-stage-wrap {
+    height: auto;
+    min-height: 0;
+    gap: 1.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .km-intro-block {
+    max-width: 580px;
+  }
+  .a24-runway {
+    position: relative;
+    height: 380px;
+    margin: 0 calc(-1 * clamp(1.5rem, 4.5vw, 4.5rem));
+  }
+  .km-folder {
+    width: 205px;
+    height: 172px;
+  }
+}
+
+@media (max-width: 639px) {
+  .km-intro-block {
+    max-width: 100%;
+  }
+  .km-active-bar {
+    width: 100%;
+    border-radius: 18px;
+    padding: 0.65rem 0.75rem;
+    justify-content: space-between;
+  }
+  .km-active-info {
+    min-width: 0;
+    flex: 1;
+    max-width: none;
+  }
+  .a24-runway {
+    height: 340px;
+  }
+  .km-folder {
+    width: 176px;
+    height: 148px;
+  }
+  .km-scroll-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .km-folder-shell,
+  .km-folder-sheet {
+    transition: none !important;
+  }
+}

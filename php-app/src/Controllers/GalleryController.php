@@ -64,32 +64,13 @@ final class GalleryController
             }
         }
 
-        // Chọn 4 ảnh rực rỡ đa chủ đề (2 trái, 2 phải) cho Floating Organic Cards ở Hero
-        $preferredHeroIds = ['img-01', 'img-25', 'img-07', 'img-28'];
-        $preferredFeaturedIds = ['img-01', 'img-07', 'img-09', 'img-25', 'img-27', 'img-28'];
+        // Lập bảng tra cứu nhanh theo ID cho 36 ảnh vệ tinh nổi bật và 20 bìa album thực tế
         $byId = [];
         foreach ($published as $img) {
             $byId[(string) $img['id']] = $img;
         }
 
-        $heroImages = [];
-        foreach ($preferredHeroIds as $pid) {
-            if (isset($byId[$pid])) {
-                $heroImages[] = $byId[$pid];
-            }
-        }
-        if (count($heroImages) < 4) {
-            foreach ($published as $img) {
-                if (!in_array($img, $heroImages, true)) {
-                    $heroImages[] = $img;
-                }
-                if (count($heroImages) >= 4) {
-                    break;
-                }
-            }
-        }
-
-        // Chọn 10 ảnh nổi bật đa dạng từ nhiều bộ sưu tập cho dải trượt ngang tự động ở mục Ảnh nổi bật
+        // Chọn 36 ảnh thực tế phân tán đều khắp các bộ sưu tập cho Section 3 (Neural Vault)
         $preferredFeaturedIds = ['img-01', 'img-07', 'img-09', 'img-25', 'img-27', 'img-28'];
         $featuredImages = [];
         $usedFeaturedIds = [];
@@ -99,40 +80,127 @@ final class GalleryController
                 $usedFeaturedIds[$pid] = true;
             }
         }
-        // Bổ sung thêm ảnh đại diện từ các bộ sưu tập mới để dải trượt đạt 10 ảnh phong phú
+        // Bổ sung ảnh đại diện từ tất cả bộ sưu tập và phân tán đều khắp kho để đủ 36 ảnh vệ tinh đa dạng
         foreach ($coverByCol as $cid => $coverImg) {
             $fid = (string) ($coverImg['id'] ?? '');
             if ($fid !== '' && !isset($usedFeaturedIds[$fid])) {
                 $featuredImages[] = $coverImg;
                 $usedFeaturedIds[$fid] = true;
             }
-            if (count($featuredImages) >= 10) {
+            if (count($featuredImages) >= 36) {
                 break;
             }
         }
-        if (count($featuredImages) < 10) {
-            foreach ($published as $img) {
+        if (count($featuredImages) < 36 && !empty($published)) {
+            $step = max(1, (int) floor(count($published) / 40));
+            for ($idx = 0; $idx < count($published) && count($featuredImages) < 36; $idx += $step) {
+                $img = $published[$idx];
                 $fid = (string) ($img['id'] ?? '');
                 if ($fid !== '' && !isset($usedFeaturedIds[$fid])) {
                     $featuredImages[] = $img;
                     $usedFeaturedIds[$fid] = true;
                 }
-                if (count($featuredImages) >= 10) {
+            }
+            foreach ($published as $img) {
+                if (count($featuredImages) >= 36) {
                     break;
                 }
+                $fid = (string) ($img['id'] ?? '');
+                if ($fid !== '' && !isset($usedFeaturedIds[$fid])) {
+                    $featuredImages[] = $img;
+                    $usedFeaturedIds[$fid] = true;
+                }
             }
+        }
+
+        // Xây dựng đúng 20 album bìa folder từ 8 bộ sưu tập gốc + 12 chủ đề thực tế trong kho 1.000 ảnh
+        $colBySlug = [];
+        foreach ($collections as $c) {
+            $colBySlug[(string) $c['slug']] = $c;
+        }
+
+        $folderSpecs = [
+            // 8 bộ sưu tập gốc (liên kết trực tiếp /gallery?collection=...)
+            ['type' => 'col', 'slug' => 'thien-nhien-va-kien-truc-viet-nam', 'title' => 'Thiên nhiên & Kiến trúc Việt Nam', 'cover' => 'img-28', 'tab' => '#10B981', 'ink' => '#FFFFFF', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'vịnh hạ long, hội an, hà nội, ninh bình'],
+            ['type' => 'col', 'slug' => 'phong-may-va-lop-hoc', 'title' => 'Phòng máy tính & Lớp học', 'cover' => 'img-01', 'tab' => '#2563EB', 'ink' => '#FFFFFF', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'phòng máy tính, bảng trắng, giảng đường'],
+            ['type' => 'col', 'slug' => 'thu-vien-va-goc-hoc-tap', 'title' => 'Thư viện & Góc học tập', 'cover' => 'img-07', 'tab' => '#FACC15', 'ink' => '#1D1D1F', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'thư viện, giá sách gỗ, không gian đọc'],
+            ['type' => 'col', 'slug' => 'am-thuc-viet-nam-va-do-uong', 'title' => 'Ẩm thực Việt Nam & Đồ uống', 'cover' => 'exp-877', 'tab' => '#EF4444', 'ink' => '#FFFFFF', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'phở hà nội, bánh mì, gỏi cuốn, cà phê'],
+            ['type' => 'col', 'slug' => 'doi-song-va-do-vat', 'title' => 'Đời sống & Đồ vật quen thuộc', 'cover' => 'img-09', 'tab' => '#F59E0B', 'ink' => '#1D1D1F', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'bàn gỗ laptop, đồng hồ, đồ vật hàng ngày'],
+            ['type' => 'col', 'slug' => 'cong-nghe-giao-thong-va-do-thi', 'title' => 'Công nghệ, Giao thông & Đô thị', 'cover' => 'exp-1115', 'tab' => '#4F46E5', 'ink' => '#FFFFFF', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'đô thị, xe đạp, cầu đường, kiến trúc'],
+            ['type' => 'col', 'slug' => 'dong-vat-va-thien-nhien-hoang-da', 'title' => 'Động vật & Thiên nhiên hoang dã', 'cover' => 'exp-1087', 'tab' => '#16A34A', 'ink' => '#FFFFFF', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'gấu trúc, mèo, chim hoang dã, rừng xanh'],
+            ['type' => 'col', 'slug' => 'khuon-vien-va-hoi-truong', 'title' => 'Khuôn viên & Hội trường', 'cover' => 'exp-853', 'tab' => '#0284C7', 'ink' => '#FFFFFF', 'cat' => 'Bộ sưu tập gốc', 'tags' => 'sân trường, giảng đường, công viên cây xanh'],
+            // 12 chủ đề thực tế trích xuất từ 1.000 ảnh (liên kết trực tiếp /gallery?q=...)
+            ['type' => 'topic', 'kw' => 'hạ long', 'q' => 'vịnh hạ long có núi đá và thuyền', 'title' => 'Vịnh Hạ Long & Biển đảo', 'cover' => 'exp-738', 'tab' => '#06B6D4', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề di sản', 'tags' => 'núi đá vôi, thuyền du lịch, nước xanh ngọc'],
+            ['type' => 'topic', 'kw' => 'hội an', 'q' => 'phố cổ hội an đèn lồng', 'title' => 'Phố cổ Hội An & Đèn lồng', 'cover' => 'exp-973', 'tab' => '#F97316', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề di sản', 'tags' => 'phố cổ hội an, đèn lồng, kiến trúc mái ngói'],
+            ['type' => 'topic', 'kw' => 'hà nội', 'q' => 'hà nội hồ hoàn kiếm', 'title' => 'Hà Nội & Di sản Thủ đô', 'cover' => 'img-25', 'tab' => '#E11D48', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề di sản', 'tags' => 'hồ hoàn kiếm, tháp rùa, nhà hát lớn'],
+            ['type' => 'topic', 'kw' => 'núi', 'q' => 'ninh bình núi đá sông nước', 'title' => 'Ninh Bình & Sơn thủy', 'cover' => 'exp-1016', 'tab' => '#0D9488', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề thiên nhiên', 'tags' => 'tràng an, tam cốc, thuyền nan, núi non'],
+            ['type' => 'topic', 'kw' => 'cà phê', 'q' => 'cốc cà phê nóng', 'title' => 'Cà phê & Không gian làm việc', 'cover' => 'exp-903', 'tab' => '#B45309', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề đời sống', 'tags' => 'latte art, bàn gỗ, quán cà phê sáng'],
+            ['type' => 'topic', 'kw' => 'bánh', 'q' => 'bánh mì việt nam', 'title' => 'Bánh mì & Ẩm thực đường phố', 'cover' => 'exp-880', 'tab' => '#D97706', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề ẩm thực', 'tags' => 'bánh mì giòn, món ăn truyền thống Việt'],
+            ['type' => 'topic', 'kw' => 'mèo', 'q' => 'chú mèo', 'title' => 'Mèo & Thú cưng', 'cover' => 'exp-1091', 'tab' => '#EC4899', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề động vật', 'tags' => 'mèo nhà, thú cưng, chân dung động vật'],
+            ['type' => 'topic', 'kw' => 'chim', 'q' => 'chim hoang dã', 'title' => 'Chim & Thế giới tự nhiên', 'cover' => 'exp-1041', 'tab' => '#0EA5E9', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề động vật', 'tags' => 'chim bói cá, cánh chim tự nhiên'],
+            ['type' => 'topic', 'kw' => 'biển', 'q' => 'biển hoàng hôn', 'title' => 'Biển xanh & Hoàng hôn', 'cover' => 'exp-1063', 'tab' => '#F43F5E', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề thiên nhiên', 'tags' => 'bờ biển, sóng nước, ánh nắng hoàng hôn'],
+            ['type' => 'topic', 'kw' => 'thí nghiệm', 'q' => 'phòng thí nghiệm điện tử', 'title' => 'Khoa học & Phòng thí nghiệm', 'cover' => 'img-20', 'tab' => '#4338CA', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề học thuật', 'tags' => 'mạch điện, máy đo dao động, phòng lab'],
+            ['type' => 'topic', 'kw' => 'đàn', 'q' => 'đàn violin nhạc cụ', 'title' => 'Âm nhạc & Nhạc cụ cổ điển', 'cover' => 'exp-1154', 'tab' => '#9333EA', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề nghệ thuật', 'tags' => 'đàn violin, nhạc cụ gỗ, nghệ thuật'],
+            ['type' => 'topic', 'kw' => 'đồng hồ', 'q' => 'đồng hồ', 'title' => 'Đồng hồ & Đồ vật tinh xảo', 'cover' => 'exp-1138', 'tab' => '#334155', 'ink' => '#FFFFFF', 'cat' => 'Chủ đề đời sống', 'tags' => 'đồng hồ đeo tay, phụ kiện, chế tác'],
+        ];
+
+        $albumFolders = [];
+        foreach ($folderSpecs as $spec) {
+            $coverImg = $byId[$spec['cover']] ?? null;
+            $realCount = 0;
+            $href = '/gallery';
+            $desc = '';
+            if ($spec['type'] === 'col') {
+                $colRow = $colBySlug[$spec['slug']] ?? null;
+                if ($colRow !== null) {
+                    $cid = (string) $colRow['id'];
+                    $realCount = (int) ($countByCol[$cid] ?? 0);
+                    if ($coverImg === null && isset($coverByCol[$cid])) {
+                        $coverImg = $coverByCol[$cid];
+                    }
+                    $desc = (string) ($colRow['description'] ?? '');
+                }
+                $href = '/gallery?collection=' . urlencode((string) $spec['slug']);
+            } else {
+                $kwLow = mb_strtolower((string) $spec['kw'], 'UTF-8');
+                foreach ($published as $pImg) {
+                    $hay = mb_strtolower(((string) ($pImg['title'] ?? '')) . ' ' . ((string) ($pImg['description_tags'] ?? '')), 'UTF-8');
+                    if (mb_strpos($hay, $kwLow) !== false) {
+                        $realCount++;
+                        if ($coverImg === null) {
+                            $coverImg = $pImg;
+                        }
+                    }
+                }
+                $href = '/gallery?q=' . urlencode((string) $spec['q']);
+                $desc = 'Tuyển chọn ảnh thực tế khớp ngữ nghĩa chủ đề ' . $spec['title'] . ' trên nền tảng SigLIP 768D.';
+            }
+
+            if ($coverImg === null || $realCount <= 0) {
+                continue;
+            }
+            $albumFolders[] = [
+                'title' => (string) $spec['title'],
+                'category' => (string) $spec['cat'],
+                'count' => $realCount,
+                'tags' => (string) $spec['tags'],
+                'desc' => $desc,
+                'href' => $href,
+                'tab' => (string) $spec['tab'],
+                'ink' => (string) $spec['ink'],
+                'thumb' => absolute_url((string) ($coverImg['thumb_path'] ?? '')),
+                'author' => (string) ($coverImg['author_name'] ?? 'Wikimedia Commons'),
+                'license' => (string) ($coverImg['license_code'] ?? 'CC-BY-SA-4.0'),
+            ];
         }
 
         render_view('gallery/home', [
             'pageTitle' => 'Trang chủ giới thiệu',
             'collections' => $collections,
-            'colById' => $colById,
-            'countByCol' => $countByCol,
-            'coverByCol' => $coverByCol,
             'totalPublished' => count($published),
             'totalCollections' => count($collections),
-            'heroImages' => $heroImages,
             'featuredImages' => $featuredImages,
+            'albumFolders' => $albumFolders,
         ], 'landing');
     }
 

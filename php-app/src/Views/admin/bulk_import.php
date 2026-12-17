@@ -52,9 +52,9 @@
 
   <div id="bulk-live-status" class="sr-status" role="status" aria-live="polite" hidden></div>
 
-  <div style="margin-top:1.25rem;padding:0.85rem;background:#f8fafc;border:1px solid var(--iv-border);border-radius:8px;font-size:0.86rem;">
+  <div style="margin-top:1.25rem;padding:0.95rem 1rem;background:var(--iv-bg);border:1px solid var(--iv-border);border-radius:14px;font-size:0.86rem;">
     <strong>Cấu trúc cột chuẩn của <code>metadata.csv</code> (giống <code>data/metadata.csv</code>):</strong>
-    <pre style="overflow:auto;margin:0.5rem 0 0;padding:0.5rem;background:#fff;border:1px solid var(--iv-border);border-radius:6px;">filename,collection_slug,collection_name,title,description_tags,author_name,source_url,license_code,license_url,attribution_note,status
+    <pre style="overflow:auto;margin:0.55rem 0 0;padding:0.75rem 0.9rem;background:#FFFFFF;border:1px solid var(--iv-border);border-radius:10px;font-family:var(--iv-font-mono);font-size:0.8rem;">filename,collection_slug,collection_name,title,description_tags,author_name,source_url,license_code,license_url,attribution_note,status
 sample1.jpg,phong-may-va-lop-hoc,Phòng máy tính và Lớp học,Phòng máy A1,"phòng máy, bảng trắng",Nguyễn Văn A,https://commons.wikimedia.org/wiki/File:Sample.jpg,CC-BY-4.0,https://creativecommons.org/licenses/by/4.0/,Ghi công tác giả,published</pre>
   </div>
 </section>

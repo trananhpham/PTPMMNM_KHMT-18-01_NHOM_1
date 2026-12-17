@@ -4,7 +4,7 @@
     Chọn bộ sưu tập hoặc câu mô tả mẫu để tạo mã nhúng. Trên trang nhúng, người xem vẫn nhập được mô tả tiếng Việt, mở được tệp ảnh gốc và thấy đầy đủ <strong>tác giả, nguồn, giấy phép</strong> của từng tệp.
   </p>
 
-  <form method="get" action="/embed/code" style="display:grid;grid-template-columns:1fr 1fr 1.35fr 100px auto;gap:0.75rem;align-items:end;">
+  <form method="get" action="/embed/code" class="embed-gen-form">
     <div class="form-group">
       <label for="gen-col">Bộ sưu tập</label>
       <select id="gen-col" name="collection">
@@ -39,8 +39,8 @@
 
 <section class="panel">
   <h2 style="font-size:1.05rem;">1. Mã nhúng Iframe (dán vào trang HTML bất kỳ)</h2>
-  <?php $iframeCode = '<iframe src="' . $embedUrl . '" title="Thư viện ảnh tra cứu tiếng Việt" style="width:100%;min-height:620px;border:1px solid #d8e1ea;border-radius:10px;" loading="lazy"></iframe>'; ?>
-  <textarea id="iframe-snippet" readonly style="font-family:ui-monospace,Consolas,monospace;font-size:0.85rem;"><?= e($iframeCode) ?></textarea>
+  <?php $iframeCode = '<iframe src="' . $embedUrl . '" title="Thư viện ảnh tra cứu tiếng Việt" style="width:100%;min-height:620px;border:1px solid #E5E5EA;border-radius:16px;" loading="lazy"></iframe>'; ?>
+  <textarea id="iframe-snippet" readonly style="font-family:var(--iv-font-mono);font-size:0.83rem;background:var(--iv-bg);"><?= e($iframeCode) ?></textarea>
   <div style="margin-top:0.5rem;" class="inline-actions">
     <button type="button" class="btn btn-secondary btn-sm" data-copy-target="#iframe-snippet">Sao chép mã nhúng</button>
     <a class="btn btn-secondary btn-sm" href="<?= e($embedUrl) ?>" target="_blank" rel="noopener noreferrer">Mở trực tiếp trang nhúng</a>
@@ -52,5 +52,5 @@
 
 <section class="panel">
   <h2 style="font-size:1.05rem;">Xem trước trực tiếp khung nhúng</h2>
-  <iframe src="<?= e($embedUrl) ?>" title="Xem trước thư viện ảnh nhúng" style="width:100%;min-height:560px;border:1px solid var(--iv-border);border-radius:10px;"></iframe>
+  <iframe src="<?= e($embedUrl) ?>" title="Xem trước thư viện ảnh nhúng" style="width:100%;min-height:560px;border:1px solid var(--iv-border);border-radius:16px;background:#F5F5F7;"></iframe>
 </section>

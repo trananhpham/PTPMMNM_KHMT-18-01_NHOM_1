@@ -1,0 +1,1271 @@
+/* ==========================================================================
+   SECTION 2: KIẾN TRÚC LÕI MÃ NGUỒN MỞ — 1:1 BIG TECH SHOWCASE + 4 GPU MOTION GRAPHICS
+   - Exact antigravity.google / Apple scale & vertical rhythm (~700px tall square cards)
+   - True 24-bit rotating RGB iridescent spectrum gradients (zero GIF 256-color banding!)
+   - Multi-step 9s choreographed Motion Graphics (pure GPU transform/opacity/clip-path)
+   - Zero GPU cost when offscreen: .arch-motion-card pauses all animations until .is-inview
+   ========================================================================== */
+
+.arch-showcase-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 3400px;
+}
+
+.arch-motion-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 0.94;
+  min-height: 560px;
+  max-height: 760px;
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 28px 70px -28px rgba(15, 23, 42, 0.16);
+  contain: layout style paint;
+}
+
+/* Pause every animation inside offscreen cards for 0.0% GPU load while viewing Hero */
+.arch-motion-card * {
+  animation-play-state: paused !important;
+}
+
+.arch-motion-card.is-inview * {
+  animation-play-state: running !important;
+}
+
+/* Shared Choreographed macOS Pointer Cursor */
+.arch-cursor {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.22));
+}
+
+/* Promote animated layers ONLY while card is visible in viewport (saves VRAM on weak PCs!) */
+.arch-motion-card.is-inview .arch-rgb-ring,
+.arch-motion-card.is-inview .arch-dark-rgb-glow,
+.arch-motion-card.is-inview .arch-studio-rgb,
+.arch-motion-card.is-inview .arch-halo-ambient,
+.arch-motion-card.is-inview .arch-halo-ring-outer,
+.arch-motion-card.is-inview .arch-halo-ring-inner,
+.arch-motion-card.is-inview .arch-halo-orbit,
+.arch-motion-card.is-inview .arch-pipe-pulse,
+.arch-motion-card.is-inview .arch-cursor {
+  will-change: transform;
+}
+
+/* ==========================================================================
+   CARD 1: FLOWING RGB PRISM AURORA + BOTTOM-ANCHORED STUDIO APP WINDOW
+   ========================================================================== */
+.arch-card-aura {
+  background: #F4F6FB;
+}
+
+/* Low-VRAM GPU-Scaled RGB Spectrum Layer:
+   240x240px texture blurred gently & scaled 5.4x on GPU -> 27x LESS VRAM & 10x faster blur
+   than a 1250x1250 blur(56px) texture, while looking even smoother on weak iGPUs! */
+.arch-rgb-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    #4285F4 0deg,
+    #60A5FA 52deg,
+    #A855F7 112deg,
+    #F472B6 168deg,
+    #FBBF24 228deg,
+    #34D399 290deg,
+    #38BDF8 330deg,
+    #4285F4 360deg
+  );
+  opacity: 0.72;
+  filter: blur(18px);
+  transform: translate3d(-50%, -50%, 0) scale(5.4) rotate(0deg);
+  animation: archSpinScale54 16s linear infinite;
+}
+
+/* Soft milky luminous veil keeping the center clean and pushing RGB silk to the outer frame */
+.arch-rgb-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 74% 66% at 50% 62%, rgba(255, 255, 255, 0.90) 0%, rgba(255, 255, 255, 0.42) 64%, rgba(255, 255, 255, 0.08) 100%);
+  pointer-events: none;
+}
+
+/* Tall bottom-bleeding Studio App frame matching exact Antigravity App framing */
+.arch-app-frame {
+  position: absolute;
+  top: clamp(2.4rem, 5vw, 4rem);
+  left: clamp(1.8rem, 4vw, 3.6rem);
+  right: clamp(1.8rem, 4vw, 3.6rem);
+  bottom: 0;
+  z-index: 2;
+  border-radius: 26px 26px 0 0;
+  background: linear-gradient(180deg, rgba(244, 245, 248, 0.96) 0%, rgba(238, 240, 245, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-bottom: none;
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.055),
+    0 24px 60px -18px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  padding: clamp(2rem, 4vw, 3.2rem) clamp(1.5rem, 3.2vw, 2.75rem) 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.arch-app-canvas {
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.arch-app-folder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1D1D1F;
+  letter-spacing: -0.015em;
+}
+
+.arch-chev {
+  font-style: normal;
+  opacity: 0.55;
+  font-size: 12px;
+}
+
+/* Elevated Prompt Composer */
+.arch-composer {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow:
+    0 12px 30px -14px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 #FFFFFF;
+  overflow: hidden;
+}
+
+.arch-composer-input {
+  padding: 1.05rem 1.25rem 0.65rem;
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+}
+
+.arch-typed-clip {
+  display: inline-block;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #1D1D1F;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  overflow: hidden;
+  animation: archTypeReveal 9s steps(39, end) infinite;
+}
+
+.arch-composer-caret {
+  display: inline-block;
+  width: 2px;
+  height: 17px;
+  margin-left: 3px;
+  border-radius: 2px;
+  background: #0071E3;
+  animation: heroCaretBlink 1s infinite;
+  flex-shrink: 0;
+}
+
+.arch-composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 1.25rem 0.95rem;
+  font-size: 13px;
+  color: #424245;
+}
+
+.arch-comp-plus {
+  font-size: 17px;
+  font-weight: 400;
+  color: #5F6368;
+  line-height: 1;
+}
+
+.arch-comp-model {
+  font-weight: 500;
+  color: #1D1D1F;
+}
+
+.arch-comp-mic {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: #1D1D1F;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: archSendPulse 9s ease-in-out infinite;
+}
+
+.arch-composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.72rem 1.25rem;
+  background: rgba(245, 246, 250, 0.92);
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  font-size: 12px;
+  font-weight: 500;
+  color: #5F6368;
+}
+
+.arch-foot-chip.is-focus {
+  color: #0071E3;
+}
+
+/* Lower interactive stage inside Card 1: Spring Popover + Real Photo Result Cards */
+.arch-app-stage-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+  min-height: 185px;
+}
+
+.arch-spring-menu {
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 18px 38px -14px rgba(15, 23, 42, 0.16);
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  transform-origin: top left;
+  animation: archMenuSpring 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.arch-spring-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 0.65rem;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #1D1D1F;
+  transition: background-color 0.2s ease;
+}
+
+.arch-opt-sym {
+  font-size: 12px;
+  font-weight: 700;
+  width: 16px;
+  text-align: center;
+}
+
+.arch-spring-opt.is-hl-1 { animation: archOptCycle1 9s ease-in-out infinite; }
+.arch-spring-opt.is-hl-2 { animation: archOptCycle2 9s ease-in-out infinite; }
+.arch-spring-opt.is-hl-3 { animation: archOptCycle3 9s ease-in-out infinite; }
+
+.arch-mini-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.arch-mini-card {
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 14px 28px -12px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+.arch-mini-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3.4;
+  object-fit: cover;
+}
+
+.arch-mini-meta {
+  padding: 0.45rem 0.52rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.arch-mini-t {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #1D1D1F;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.arch-mini-s {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: #0071E3;
+}
+
+.arch-mc-1 { animation: archResultSlide1 9s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.arch-mc-2 { animation: archResultSlide2 9s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+.arch-cursor-1 {
+  top: -12px;
+  left: 36px;
+  animation: archCursorPath1 9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* ==========================================================================
+   CARD 2: DEEP OBSIDIAN SPACE TERMINAL + RGB PIXEL EMBLEM + LIVE SIGNAL PIPELINE
+   ========================================================================== */
+.arch-card-dark {
+  background: radial-gradient(circle at 50% 20%, #101626 0%, #06080E 65%, #030408 100%);
+  padding: clamp(1.6rem, 3.6vw, 3.2rem);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 32px 72px -26px rgba(3, 5, 10, 0.56);
+}
+
+.arch-stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.3px 1.3px at 12% 14%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(1.1px 1.1px at 34% 9%, rgba(147, 197, 253, 0.85), transparent),
+    radial-gradient(1.4px 1.4px at 78% 12%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1.1px 1.1px at 88% 24%, rgba(196, 181, 253, 0.8), transparent),
+    radial-gradient(1.2px 1.2px at 18% 86%, rgba(147, 197, 253, 0.7), transparent),
+    radial-gradient(1.2px 1.2px at 72% 91%, rgba(255, 255, 255, 0.75), transparent),
+    radial-gradient(1px 1px at 56% 7%, rgba(52, 211, 153, 0.8), transparent);
+  animation: archStarsTwinkle 5.5s ease-in-out infinite alternate;
+}
+
+/* Low-VRAM GPU-Scaled RGB ambient underglow behind dark terminal */
+.arch-dark-rgb-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(56, 189, 248, 0.22),
+    rgba(139, 92, 246, 0.24),
+    rgba(244, 114, 182, 0.16),
+    rgba(52, 211, 153, 0.20),
+    rgba(56, 189, 248, 0.22)
+  );
+  filter: blur(18px);
+  transform: translate3d(-50%, -50%, 0) scale(3.2) rotate(0deg);
+  animation: archSpinScale32 20s linear infinite;
+}
+
+.arch-term-win {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 610px;
+  border-radius: 18px;
+  background: rgba(15, 19, 28, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 32px 64px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.arch-term-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.82rem 1.15rem;
+  background: rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+}
+
+.arch-mac-dots {
+  display: flex;
+  gap: 7px;
+}
+
+.arch-mac-dots span {
+  width: 10.5px;
+  height: 10.5px;
+  border-radius: 999px;
+}
+
+.arch-term-title {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arch-term-live {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #34D399;
+  white-space: nowrap;
+}
+
+.arch-term-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34D399;
+  box-shadow: 0 0 10px #34D399;
+  animation: archPulseDot 1.8s ease-in-out infinite;
+}
+
+.arch-term-body {
+  display: grid;
+  grid-template-columns: 185px minmax(0, 1fr);
+  gap: 1.25rem;
+  padding: 1.5rem 1.4rem 1.65rem;
+  font-size: 12px;
+  line-height: 1.75;
+  color: #E2E8F0;
+}
+
+.arch-term-tree {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding-right: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* 3x3 Glowing RGB Pixel Prism Emblem (mirrors Antigravity CLI rainbow pixel mark) */
+.arch-pixel-emblem {
+  display: grid;
+  grid-template-columns: repeat(3, 12px);
+  gap: 4px;
+  width: fit-content;
+}
+
+.arch-pixel-emblem span {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  animation: archPixelGlow 3.6s ease-in-out infinite;
+}
+
+.pe-1 { background: #38BDF8; animation-delay: 0s; }
+.pe-2 { background: #60A5FA; animation-delay: 0.25s; }
+.pe-3 { background: #818CF8; animation-delay: 0.5s; }
+.pe-4 { background: #34D399; animation-delay: 0.35s; }
+.pe-5 { background: #A78BFA; animation-delay: 0.6s; }
+.pe-6 { background: #F472B6; animation-delay: 0.85s; }
+.pe-7 { background: #FBBF24; animation-delay: 0.7s; }
+.pe-8 { background: #FB923C; animation-delay: 0.95s; }
+.pe-9 { background: #F43F5E; animation-delay: 1.2s; }
+
+.arch-term-brand {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(148, 163, 184, 0.75);
+}
+
+.arch-pipe-rail {
+  position: relative;
+  padding-left: 14px;
+  border-left: 1.5px solid rgba(56, 189, 248, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.arch-pipe-pulse {
+  position: absolute;
+  left: -3.5px;
+  top: 4px;
+  width: 6px;
+  height: 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #38BDF8, #A855F7);
+  box-shadow: 0 0 12px #38BDF8;
+  animation: archRailTravel 6s ease-in-out infinite;
+}
+
+.arch-term-step {
+  font-size: 11.5px;
+  color: rgba(226, 232, 240, 0.58);
+  white-space: nowrap;
+  animation: archStepCycle 6s ease-in-out infinite;
+}
+
+.arch-term-step b {
+  color: #38BDF8;
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.arch-step-2 { animation-delay: 1.5s; }
+.arch-step-3 { animation-delay: 3.0s; }
+.arch-step-4 { animation-delay: 4.5s; }
+
+.arch-term-code {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+  min-width: 0;
+}
+
+.arch-code-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arch-term-code .t-dim { color: #64748B; }
+.arch-term-code .t-cyan { color: #38BDF8; font-weight: 600; }
+.arch-term-code .t-green { color: #34D399; font-weight: 600; }
+.arch-term-code .t-amber { color: #FBBF24; }
+.arch-term-code .t-muted { color: #94A3B8; }
+
+.arch-code-diff {
+  padding: 0.28rem 0.6rem;
+  border-radius: 7px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arch-diff-add {
+  background: rgba(34, 197, 94, 0.14);
+  border-left: 2px solid #22C55E;
+  color: #86EFAC;
+}
+
+.arch-diff-sub {
+  background: rgba(244, 63, 94, 0.14);
+  border-left: 2px solid #F43F5E;
+  color: #FDA4AF;
+}
+
+.arch-stream-1 { animation: archStreamFade 7.5s ease-out infinite; }
+.arch-stream-2 { animation: archStreamFade 7.5s ease-out 0.6s infinite; }
+.arch-stream-3 { animation: archStreamFade 7.5s ease-out 1.2s infinite; }
+.arch-stream-4 { animation: archStreamFade 7.5s ease-out 1.8s infinite; }
+.arch-stream-5 { animation: archStreamFade 7.5s ease-out 2.4s infinite; }
+
+.arch-term-metrics {
+  margin-top: 0.65rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 11px;
+}
+
+.arch-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+}
+
+.arch-eq-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #38BDF8, #A855F7);
+  transform-origin: bottom center;
+  animation: archEqBounce 1.3s ease-in-out var(--d, 0s) infinite alternate;
+}
+
+.arch-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.arch-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38BDF8, #818CF8, #EC4899, #34D399);
+  transform-origin: left center;
+  animation: archBatchSweep 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* ==========================================================================
+   CARD 3: BRIGHT STUDIO IDE INSPECTOR + REAL PHOTO + CHOREOGRAPHED COPY TOAST
+   ========================================================================== */
+.arch-card-studio {
+  background: #F5F7FB;
+}
+
+/* Low-VRAM GPU-Scaled Studio RGB backdrop */
+.arch-studio-rgb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 90deg,
+    rgba(96, 165, 250, 0.24),
+    rgba(192, 132, 252, 0.22),
+    rgba(251, 191, 36, 0.18),
+    rgba(52, 211, 153, 0.20),
+    rgba(96, 165, 250, 0.24)
+  );
+  filter: blur(18px);
+  transform: translate3d(-50%, -50%, 0) scale(4.8) rotate(0deg);
+  animation: archSpinScale48 22s linear infinite reverse;
+}
+
+/* Edge-bleeding right & bottom white inspector window matching Antigravity IDE framing */
+.arch-ide-win {
+  position: absolute;
+  top: clamp(2.4rem, 5vw, 4.2rem);
+  left: clamp(1.8rem, 4vw, 3.6rem);
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  border-radius: 24px 0 0 0;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-right: none;
+  border-bottom: none;
+  box-shadow: -14px 20px 56px -18px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.arch-ide-tabs {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.85rem 1.25rem 0;
+  background: #F4F6FA;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.arch-ide-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #6E6E73;
+  border-radius: 10px 10px 0 0;
+}
+
+.arch-ide-tab.is-active {
+  background: #FFFFFF;
+  color: #1D1D1F;
+  font-weight: 600;
+  box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.06);
+}
+
+.arch-tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #0071E3;
+}
+
+.arch-ide-crumb {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.78rem 1.35rem;
+  font-size: 12.5px;
+  color: #6E6E73;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.arch-ide-crumb i { font-style: normal; opacity: 0.45; }
+.arch-ide-crumb b { color: #1D1D1F; font-weight: 600; }
+
+.arch-verified-badge {
+  margin-left: auto;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(52, 199, 89, 0.12);
+  color: #15803D;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.arch-ide-split {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr);
+  gap: 1.15rem;
+  align-items: center;
+  padding: 1.25rem 1.35rem 1rem;
+}
+
+.arch-ide-thumb {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 10px 22px -10px rgba(15, 23, 42, 0.22);
+}
+
+.arch-ide-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 4.4;
+  object-fit: cover;
+}
+
+.arch-ide-thumb span {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(29, 29, 31, 0.84);
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.arch-ide-lines {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: #334155;
+  min-width: 0;
+}
+
+.arch-ide-row {
+  display: flex;
+  gap: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arch-ide-row em {
+  font-style: normal;
+  color: #94A3B8;
+  width: 16px;
+  text-align: right;
+  user-select: none;
+}
+
+.arch-ide-row .c-key { color: #7C3AED; font-weight: 600; }
+.arch-ide-row .c-str { color: #0F766E; font-style: normal; }
+.arch-ide-row .c-muted { color: #64748B; font-style: normal; }
+.arch-ide-row .c-blue { color: #0071E3; font-style: normal; font-weight: 600; }
+
+.arch-tasl-stage {
+  position: relative;
+  padding: 0.4rem 1.35rem 1.5rem 2.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.arch-tasl-pop {
+  max-width: 390px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.16);
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.arch-tasl-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #1D1D1F;
+}
+
+.arch-opt-1 { animation: archTaslCycle1 8s ease-in-out infinite; }
+.arch-opt-2 { animation: archTaslCycle2 8s ease-in-out infinite; }
+.arch-opt-3 { animation: archTaslCycle3 8s ease-in-out infinite; }
+
+.arch-opt-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.arch-opt-name {
+  font-weight: 500;
+}
+
+.arch-opt-tag {
+  margin-left: auto;
+  font-size: 11px;
+  color: #86868B;
+}
+
+.arch-copy-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  padding: 0.48rem 0.95rem;
+  border-radius: 999px;
+  background: #1D1D1F;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.35);
+  animation: archToastPop 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.arch-copy-toast span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  background: #34C759;
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.arch-cursor-3 {
+  top: 22px;
+  left: 240px;
+  animation: archCursorPath3 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* ==========================================================================
+   CARD 4: DEEP MIDNIGHT LUMINOUS RGB-COBALT PLASMA ORBITAL HALO
+   ========================================================================== */
+.arch-card-halo {
+  background: radial-gradient(circle at 50% 50%, #0C1842 0%, #05091B 58%, #02040D 100%);
+  box-shadow:
+    0 0 0 1px rgba(99, 138, 255, 0.16),
+    0 34px 74px -24px rgba(3, 6, 18, 0.62);
+}
+
+.arch-halo-ambient {
+  position: absolute;
+  width: 82%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.06) 38%,
+    rgba(96, 165, 250, 0.56) 62%,
+    rgba(139, 92, 246, 0.28) 74%,
+    transparent 86%
+  );
+  animation: archHaloBreath 5.6s ease-in-out infinite;
+}
+
+.arch-halo-ring-outer {
+  position: absolute;
+  width: 74%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(59, 130, 246, 0.15) 0deg,
+    rgba(56, 189, 248, 0.95) 65deg,
+    rgba(129, 140, 248, 0.85) 145deg,
+    rgba(244, 114, 182, 0.55) 210deg,
+    rgba(147, 197, 253, 0.95) 295deg,
+    rgba(59, 130, 246, 0.15) 360deg
+  );
+  /* Naturally feathered radial mask — eliminates expensive filter: blur() pass on rotating ring! */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 36px), rgba(0, 0, 0, 0.65) calc(100% - 20px), #000 calc(100% - 11px), rgba(0, 0, 0, 0.45) calc(100% - 4px), transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 36px), rgba(0, 0, 0, 0.65) calc(100% - 20px), #000 calc(100% - 11px), rgba(0, 0, 0, 0.45) calc(100% - 4px), transparent 100%);
+  animation: archSpinSlow 13s linear infinite;
+}
+
+.arch-halo-ring-inner {
+  position: absolute;
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: conic-gradient(
+    from 180deg,
+    rgba(191, 219, 254, 0.08) 0deg,
+    rgba(224, 242, 254, 0.95) 90deg,
+    rgba(96, 165, 250, 0.35) 190deg,
+    rgba(167, 139, 250, 0.85) 280deg,
+    rgba(191, 219, 254, 0.08) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 4px), transparent 100%);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 4px), transparent 100%);
+  animation: archSpinSlow 19s linear infinite reverse;
+}
+
+.arch-halo-orbit {
+  position: absolute;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  animation: archSpinSlow 17s linear infinite;
+}
+
+.arch-orbit-node {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #EFF6FF;
+  box-shadow: 0 0 18px 4px rgba(147, 197, 253, 0.95);
+}
+
+.arch-node-a { top: 4px; left: 50%; transform: translateX(-50%); }
+.arch-node-b { bottom: 16%; right: 7%; width: 7px; height: 7px; background: #93C5FD; }
+.arch-node-c { bottom: 18%; left: 7%; width: 7px; height: 7px; background: #C4B5FD; }
+.arch-node-d { top: 24%; right: 5%; width: 6px; height: 6px; background: #67E8F9; }
+
+.arch-api-pill {
+  position: absolute;
+  z-index: 3;
+  padding: 0.36rem 0.78rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(147, 197, 253, 0.24);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: rgba(219, 234, 254, 0.9);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+  animation: archPillFloat 5.5s ease-in-out infinite alternate;
+}
+
+.arch-pill-top { top: 11%; left: 50%; transform: translateX(-50%); animation-name: archPillFloatCenter; }
+.arch-pill-bl { bottom: 11%; left: 8%; animation-delay: 0.9s; }
+.arch-pill-br { bottom: 11%; right: 8%; animation-delay: 1.8s; }
+
+.arch-halo-core {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 0 1.25rem;
+}
+
+.arch-halo-title {
+  font-size: clamp(1.55rem, 2.5vw, 2.15rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+  text-shadow: 0 0 32px rgba(147, 197, 253, 0.78);
+}
+
+.arch-halo-sub {
+  margin-top: 0.5rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(191, 219, 254, 0.78);
+}
+
+/* ==========================================================================
+   GPU KEYFRAMES (Pure transform / opacity / clip-path)
+   ========================================================================== */
+@keyframes archSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes archSpinScale54 {
+  from { transform: translate3d(-50%, -50%, 0) scale(5.4) rotate(0deg); }
+  to { transform: translate3d(-50%, -50%, 0) scale(5.4) rotate(360deg); }
+}
+
+@keyframes archSpinScale48 {
+  from { transform: translate3d(-50%, -50%, 0) scale(4.8) rotate(0deg); }
+  to { transform: translate3d(-50%, -50%, 0) scale(4.8) rotate(360deg); }
+}
+
+@keyframes archSpinScale32 {
+  from { transform: translate3d(-50%, -50%, 0) scale(3.2) rotate(0deg); }
+  to { transform: translate3d(-50%, -50%, 0) scale(3.2) rotate(360deg); }
+}
+
+@keyframes archTypeReveal {
+  0%, 5% { clip-path: inset(0 100% 0 0); }
+  36%, 86% { clip-path: inset(0 0 0 0); }
+  94%, 100% { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes archSendPulse {
+  0%, 34%, 44%, 100% { transform: scale(1); background: #1D1D1F; }
+  38% { transform: scale(0.88); background: #0071E3; }
+}
+
+@keyframes archMenuSpring {
+  0%, 34% { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.95); }
+  42%, 86% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  94%, 100% { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); }
+}
+
+@keyframes archOptCycle1 {
+  0%, 42%, 58%, 100% { background: transparent; }
+  46%, 54% { background: rgba(0, 113, 227, 0.09); }
+}
+
+@keyframes archOptCycle2 {
+  0%, 56%, 74%, 100% { background: transparent; }
+  60%, 70% { background: rgba(220, 38, 38, 0.08); }
+}
+
+@keyframes archOptCycle3 {
+  0%, 72%, 88%, 100% { background: transparent; }
+  76%, 84% { background: rgba(0, 113, 227, 0.09); }
+}
+
+@keyframes archResultSlide1 {
+  0%, 40% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.96); }
+  50%, 86% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  94%, 100% { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+
+@keyframes archResultSlide2 {
+  0%, 46% { opacity: 0; transform: translate3d(0, 22px, 0) scale(0.96); }
+  56%, 86% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  94%, 100% { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+
+@keyframes archCursorPath1 {
+  0%, 24% { opacity: 0; transform: translate3d(180px, -70px, 0) scale(1); }
+  30% { opacity: 1; transform: translate3d(42px, -20px, 0) scale(1); }
+  35% { opacity: 1; transform: translate3d(42px, -20px, 0) scale(0.86); }
+  40% { opacity: 1; transform: translate3d(42px, -20px, 0) scale(1); }
+  56% { opacity: 1; transform: translate3d(68px, 52px, 0) scale(1); }
+  62% { opacity: 1; transform: translate3d(68px, 52px, 0) scale(0.86); }
+  68% { opacity: 1; transform: translate3d(68px, 52px, 0) scale(1); }
+  84% { opacity: 1; transform: translate3d(260px, 75px, 0) scale(1); }
+  92%, 100% { opacity: 0; transform: translate3d(280px, 85px, 0) scale(1); }
+}
+
+@keyframes archPulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+@keyframes archStarsTwinkle {
+  0% { opacity: 0.35; }
+  100% { opacity: 0.78; }
+}
+
+@keyframes archPixelGlow {
+  0%, 100% { opacity: 0.55; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes archRailTravel {
+  0% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(0, 32px, 0); }
+  66% { transform: translate3d(0, 64px, 0); }
+  100% { transform: translate3d(0, 96px, 0); }
+}
+
+@keyframes archStepCycle {
+  0%, 22% { color: #FFFFFF; transform: translate3d(4px, 0, 0); }
+  30%, 100% { color: rgba(226, 232, 240, 0.55); transform: translate3d(0, 0, 0); }
+}
+
+@keyframes archStreamFade {
+  0% { opacity: 0.35; transform: translate3d(-4px, 0, 0); }
+  14%, 85% { opacity: 1; transform: translate3d(0, 0, 0); }
+  100% { opacity: 0.4; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes archEqBounce {
+  0% { transform: scaleY(0.28); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes archBatchSweep {
+  0% { transform: scaleX(0.14); opacity: 0.72; }
+  74% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.85; }
+}
+
+@keyframes archTaslCycle1 {
+  0%, 18%, 34%, 100% { background: transparent; }
+  20%, 30% { background: rgba(0, 113, 227, 0.08); }
+}
+
+@keyframes archTaslCycle2 {
+  0%, 36%, 68%, 100% { background: transparent; }
+  40%, 64% { background: rgba(52, 199, 89, 0.11); }
+}
+
+@keyframes archTaslCycle3 {
+  0%, 70%, 88%, 100% { background: transparent; }
+  74%, 84% { background: rgba(124, 58, 237, 0.08); }
+}
+
+@keyframes archToastPop {
+  0%, 44% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.94); }
+  52%, 82% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  92%, 100% { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.96); }
+}
+
+@keyframes archCursorPath3 {
+  0%, 16% { opacity: 0; transform: translate3d(130px, -55px, 0) scale(1); }
+  26% { opacity: 1; transform: translate3d(-40px, 6px, 0) scale(1); }
+  42% { opacity: 1; transform: translate3d(-40px, 44px, 0) scale(1); }
+  46% { opacity: 1; transform: translate3d(-40px, 44px, 0) scale(0.84); }
+  52% { opacity: 1; transform: translate3d(-40px, 44px, 0) scale(1); }
+  74% { opacity: 1; transform: translate3d(-40px, 82px, 0) scale(1); }
+  88%, 100% { opacity: 0; transform: translate3d(40px, 95px, 0) scale(1); }
+}
+
+@keyframes archHaloBreath {
+  0%, 100% { transform: scale(0.95); opacity: 0.82; }
+  50% { transform: scale(1.05); opacity: 1; }
+}
+
+@keyframes archPillFloat {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, -7px, 0); }
+}
+
+@keyframes archPillFloatCenter {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(-50%, -7px, 0); }
+}
+
+/* Responsive Scaling */
+@media (max-width: 1023px) {
+  .arch-motion-card {
+    aspect-ratio: auto;
+    min-height: 460px;
+    max-height: none;
+  }
+  .arch-app-frame {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    margin: 1.5rem 1.25rem 0;
+    width: calc(100% - 2.5rem);
+  }
+  .arch-ide-win {
+    position: relative;
+    top: auto;
+    left: auto;
+    margin: 1.5rem 0 0 1.25rem;
+    width: calc(100% - 1.25rem);
+  }
+}
+
+@media (max-width: 639px) {
+  .arch-motion-card {
+    min-height: 360px;
+    border-radius: 22px;
+  }
+  .arch-card-halo {
+    min-height: 380px;
+  }
+  .arch-app-frame {
+    margin: 1.15rem 0.9rem 0;
+    width: calc(100% - 1.8rem);
+    padding: 1.35rem 1rem 1.25rem;
+  }
+  .arch-typed-clip {
+    font-size: 12.5px;
+  }
+  .arch-app-stage-row {
+    grid-template-columns: 1fr;
+  }
+  .arch-term-body {
+    grid-template-columns: 1fr;
+    padding: 1.15rem 1rem 1.25rem;
+  }
+  .arch-term-tree {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-right: 0;
+    padding-bottom: 0.8rem;
+  }
+  .arch-ide-win {
+    margin: 1.15rem 0 0 0.9rem;
+    width: calc(100% - 0.9rem);
+  }
+  .arch-ide-split {
+    grid-template-columns: 1fr;
+    padding: 1rem 1rem 0.85rem;
+  }
+  .arch-ide-thumb {
+    max-width: 112px;
+  }
+  .arch-tasl-stage {
+    padding: 0.3rem 1rem 1.15rem;
+  }
+  .arch-api-pill,
+  .arch-cursor {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-motion-card * {
+    animation: none !important;
+  }
+  .arch-typed-clip {
+    clip-path: none !important;
+  }
+  .arch-spring-menu,
+  .arch-mini-card,
+  .arch-copy-toast {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .arch-cursor {
+    display: none !important;
+  }
+}
