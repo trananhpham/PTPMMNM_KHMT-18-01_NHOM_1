@@ -673,6 +673,561 @@ TOPICS: list[dict[str, Any]] = [
         "vi_tags": "máy chủ server, trung tâm dữ liệu, cáp mạng, công nghệ thông tin, đám mây",
         "quota": 10,
     },
+    # === BỔ SUNG 42 CHỦ ĐỀ MỞ RỘNG BAO QUÁT LÊN 1.000 ẢNH PHONG PHÚ ===
+    # 1. Phòng máy tính và Lớp học (+5)
+    {
+        "slug": "phong-may-va-lop-hoc",
+        "col_name": "Phòng máy tính và Lớp học",
+        "query": "telescope observatory",
+        "vi_titles": [
+            "Kính thiên văn trong đài quan sát khoa học",
+            "Thiết bị thiên văn học nghiên cứu vũ trụ",
+            "Đài thiên văn đại học và ống kính quan sát",
+            "Kính viễn vọng nghiên cứu bầu trời đêm",
+        ],
+        "vi_tags": "kính thiên văn, đài quan sát, thiên văn học, khoa học vũ trụ, nghiên cứu",
+        "quota": 12,
+    },
+    {
+        "slug": "phong-may-va-lop-hoc",
+        "col_name": "Phòng máy tính và Lớp học",
+        "query": "3d printer",
+        "vi_titles": [
+            "Máy in 3D tạo mẫu sản phẩm trong phòng lab",
+            "Công nghệ in 3D chế tạo linh kiện kỹ thuật",
+            "Thiết bị in 3D hiện đại tại xưởng thực hành",
+            "Quá trình in 3D mô hình cơ khí chính xác",
+        ],
+        "vi_tags": "máy in 3d, tạo mẫu nhanh, kỹ thuật chế tạo, xưởng sáng tạo, công nghệ",
+        "quota": 12,
+    },
+    {
+        "slug": "phong-may-va-lop-hoc",
+        "col_name": "Phòng máy tính và Lớp học",
+        "query": "physics laboratory",
+        "vi_titles": [
+            "Phòng thí nghiệm vật lý và thiết bị đo đạc",
+            "Thực hành thí nghiệm quang học và điện từ",
+            "Dụng cụ thí nghiệm vật lý ứng dụng đại học",
+            "Hệ thống máy đo chuyên dụng trong phòng vật lý",
+        ],
+        "vi_tags": "phòng thí nghiệm vật lý, thiết bị đo, quang học, thực hành khoa học",
+        "quota": 12,
+    },
+    {
+        "slug": "phong-may-va-lop-hoc",
+        "col_name": "Phòng máy tính và Lớp học",
+        "query": "graduation ceremony university",
+        "vi_titles": [
+            "Lễ tốt nghiệp trao bằng cử nhân đại học",
+            "Tân cử nhân trong ngày lễ tốt nghiệp trang trọng",
+            "Khoảnh khắc tốt nghiệp tại sân trường đại học",
+            "Sinh viên mặc lễ phục tốt nghiệp rạng rỡ",
+        ],
+        "vi_tags": "lễ tốt nghiệp, tân cử nhân, áo cử nhân, đại học, sự kiện học đường",
+        "quota": 12,
+    },
+    {
+        "slug": "phong-may-va-lop-hoc",
+        "col_name": "Phòng máy tính và Lớp học",
+        "query": "architecture model studio",
+        "vi_titles": [
+            "Mô hình kiến trúc trong xưởng thiết kế",
+            "Không gian thực hành đồ án kiến trúc sinh viên",
+            "Sa bàn mô hình công trình kiến trúc hiện đại",
+            "Xưởng sáng tạo và thiết kế mô hình xây dựng",
+        ],
+        "vi_tags": "mô hình kiến trúc, xưởng thiết kế, đồ án sinh viên, xây dựng, sáng tạo",
+        "quota": 12,
+    },
+    # 2. Khuôn viên và Hội trường (+6)
+    {
+        "slug": "khuon-vien-va-hoi-truong",
+        "col_name": "Khuôn viên và Hội trường",
+        "query": "football soccer stadium",
+        "vi_titles": [
+            "Sân vận động bóng đá cỏ xanh và khán đài lớn",
+            "Toàn cảnh sân bóng đá thi đấu thể thao",
+            "Mặt cỏ sân vận động dưới ánh đèn thể thao",
+            "Khán đài và sân cỏ bóng đá quy mô lớn",
+        ],
+        "vi_tags": "sân vận động, bóng đá, cỏ xanh, khán đài, thể thao ngoài trời",
+        "quota": 12,
+    },
+    {
+        "slug": "khuon-vien-va-hoi-truong",
+        "col_name": "Khuôn viên và Hội trường",
+        "query": "basketball court",
+        "vi_titles": [
+            "Sân bóng rổ thể thao năng động",
+            "Khu thi đấu bóng rổ với bảng rổ tiêu chuẩn",
+            "Nhà thi đấu bóng rổ sinh viên rộng rãi",
+            "Sân tập bóng rổ ngoài trời thoáng mát",
+        ],
+        "vi_tags": "sân bóng rổ, thể thao, bảng rổ, nhà thi đấu, hoạt động sinh viên",
+        "quota": 12,
+    },
+    {
+        "slug": "khuon-vien-va-hoi-truong",
+        "col_name": "Khuôn viên và Hội trường",
+        "query": "swimming pool sport",
+        "vi_titles": [
+            "Bể bơi thể thao làn nước xanh trong",
+            "Hồ bơi thi đấu tiêu chuẩn nhiều làn bơi",
+            "Khu thể thao dưới nước và bể bơi hiện đại",
+            "Đường đua làn bơi tại trung tâm thể thao",
+        ],
+        "vi_tags": "bể bơi, hồ bơi thể thao, làn bơi, nước xanh, rèn luyện thể chất",
+        "quota": 12,
+    },
+    {
+        "slug": "khuon-vien-va-hoi-truong",
+        "col_name": "Khuôn viên và Hội trường",
+        "query": "public park fountain",
+        "vi_titles": [
+            "Đài phun nước giữa công viên xanh mát",
+            "Cảnh quan công viên đô thị và hồ phun nước",
+            "Góc thư giãn bên đài phun nước công cộng",
+            "Không gian mở công viên nhiều cây xanh",
+        ],
+        "vi_tags": "công viên, đài phun nước, cây xanh, cảnh quan, không gian công cộng",
+        "quota": 12,
+    },
+    {
+        "slug": "khuon-vien-va-hoi-truong",
+        "col_name": "Khuôn viên và Hội trường",
+        "query": "museum exhibition hall",
+        "vi_titles": [
+            "Sảnh triển lãm nghệ thuật trong bảo tàng",
+            "Không gian trưng bày văn hóa tại bảo tàng lớn",
+            "Kiến trúc phòng triển lãm ánh sáng tự nhiên",
+            "Hành lang trưng bày hiện vật lịch sử bảo tàng",
+        ],
+        "vi_tags": "bảo tàng, phòng triển lãm, kiến trúc văn hóa, trưng bày, nghệ thuật",
+        "quota": 12,
+    },
+    {
+        "slug": "khuon-vien-va-hoi-truong",
+        "col_name": "Khuôn viên và Hội trường",
+        "query": "greenhouse conservatory",
+        "vi_titles": [
+            "Nhà kính thực vật học với vòm kính rộng lớn",
+            "Không gian vườn nhà kính trồng cây nhiệt đới",
+            "Kiến trúc nhà kính nghiên cứu sinh thái thực vật",
+            "Bên trong nhà kính xanh mát tràn ngập ánh sáng",
+        ],
+        "vi_tags": "nhà kính thực vật, vườn bách thảo, cây nhiệt đới, kiến trúc kính, sinh học",
+        "quota": 12,
+    },
+    # 3. Thư viện và Góc học tập (+5)
+    {
+        "slug": "thu-vien-va-goc-hoc-tap",
+        "col_name": "Thư viện và Góc học tập",
+        "query": "painting easel art studio",
+        "vi_titles": [
+            "Xưởng vẽ mỹ thuật với giá vẽ và màu sắc",
+            "Góc sáng tác hội họa đầy cảm hứng nghệ thuật",
+            "Không gian phòng vẽ tranh và dụng cụ mỹ thuật",
+            "Giá vẽ gỗ và bảng màu trong studio nghệ thuật",
+        ],
+        "vi_tags": "xưởng vẽ, giá vẽ, hội họa, mỹ thuật, cọ vẽ, sáng tác nghệ thuật",
+        "quota": 12,
+    },
+    {
+        "slug": "thu-vien-va-goc-hoc-tap",
+        "col_name": "Thư viện và Góc học tập",
+        "query": "terrestrial globe desk",
+        "vi_titles": [
+            "Quả địa cầu học tập đặt trên bàn nghiên cứu",
+            "Mô hình quả địa cầu địa lý cổ điển",
+            "Góc nghiên cứu địa lý với quả địa cầu tinh xảo",
+            "Quả địa cầu phục vụ giảng dạy và tra cứu bản đồ",
+        ],
+        "vi_tags": "quả địa cầu, địa lý, bản đồ thế giới, dụng cụ học tập, nghiên cứu",
+        "quota": 12,
+    },
+    {
+        "slug": "thu-vien-va-goc-hoc-tap",
+        "col_name": "Thư viện và Góc học tập",
+        "query": "grand piano concert",
+        "vi_titles": [
+            "Đàn đại dương cầm piano trong phòng hòa nhạc",
+            "Cây đàn piano cổ điển trên sân khấu biểu diễn",
+            "Không gian âm nhạc với đàn grand piano sang trọng",
+            "Phím đàn piano đen trắng trong phòng tập nhạc",
+        ],
+        "vi_tags": "đàn piano, dương cầm, phòng âm nhạc, nhạc cụ cổ điển, biểu diễn",
+        "quota": 12,
+    },
+    {
+        "slug": "thu-vien-va-goc-hoc-tap",
+        "col_name": "Thư viện và Góc học tập",
+        "query": "wooden chess board",
+        "vi_titles": [
+            "Bàn cờ vua bằng gỗ tinh tế cho trí tuệ",
+            "Các quân cờ vua gỗ bày trận trên bàn cờ",
+            "Trò chơi cờ vua rèn luyện tư duy chiến lược",
+            "Cận cảnh bàn cờ vua cổ điển trong phòng sinh hoạt",
+        ],
+        "vi_tags": "cờ vua, bàn cờ gỗ, quân cờ, trò chơi trí tuệ, tư duy chiến thuật",
+        "quota": 12,
+    },
+    {
+        "slug": "thu-vien-va-goc-hoc-tap",
+        "col_name": "Thư viện và Góc học tập",
+        "query": "historic library hall",
+        "vi_titles": [
+            "Đại sảnh thư viện cổ kính nhiều tầng sách",
+            "Kiến trúc mái vòm trang nghiêm của thư viện lớn",
+            "Không gian lưu trữ tri thức tại thư viện lịch sử",
+            "Phòng tra cứu sách cổ với nội thất gỗ ấm áp",
+        ],
+        "vi_tags": "thư viện cổ, đại sảnh thư viện, kiến trúc lịch sử, kho sách, học thuật",
+        "quota": 12,
+    },
+    # 4. Thiên nhiên và Kiến trúc Việt Nam (+6)
+    {
+        "slug": "thien-nhien-va-kien-truc-viet-nam",
+        "col_name": "Thiên nhiên và Kiến trúc Việt Nam",
+        "query": "Ninh Binh Vietnam",
+        "vi_titles": [
+            "Phong cảnh Tràng An Tam Cốc Ninh Bình sơn thủy hữu tình",
+            "Núi đá vôi và dòng sông xanh ngọc tại Ninh Bình",
+            "Thuyền nan xuôi dòng giữa thung lũng núi đá Ninh Bình",
+            "Cảnh sắc thiên nhiên hùng vĩ cố đô Hoa Lư Ninh Bình",
+        ],
+        "vi_tags": "ninh bình, tràng an, tam cốc, núi đá vôi, sông nước, việt nam",
+        "quota": 12,
+    },
+    {
+        "slug": "thien-nhien-va-kien-truc-viet-nam",
+        "col_name": "Thiên nhiên và Kiến trúc Việt Nam",
+        "query": "Phu Quoc Vietnam",
+        "vi_titles": [
+            "Bãi biển trong xanh và cát mịn đảo ngọc Phú Quốc",
+            "Hoàng hôn rực rỡ trên vùng biển đảo Phú Quốc",
+            "Hàng dừa nghiêng bóng bên bờ biển Phú Quốc",
+            "Cảnh biển nhiệt đới yên bình tại đảo Phú Quốc",
+        ],
+        "vi_tags": "phú quốc, đảo ngọc, bãi biển, cát trắng, hàng dừa, du lịch việt nam",
+        "quota": 12,
+    },
+    {
+        "slug": "thien-nhien-va-kien-truc-viet-nam",
+        "col_name": "Thiên nhiên và Kiến trúc Việt Nam",
+        "query": "Nha Trang Vietnam",
+        "vi_titles": [
+            "Vịnh biển Nha Trang nước xanh biếc nắng vàng",
+            "Toàn cảnh thành phố biển Nha Trang nhìn từ trên cao",
+            "Bờ biển cong mềm mại và đảo xanh tại Nha Trang",
+            "Du lịch biển đảo rực rỡ tại vịnh Nha Trang",
+        ],
+        "vi_tags": "nha trang, vịnh biển, thành phố biển, nước xanh, du lịch việt nam",
+        "quota": 12,
+    },
+    {
+        "slug": "thien-nhien-va-kien-truc-viet-nam",
+        "col_name": "Thiên nhiên và Kiến trúc Việt Nam",
+        "query": "Mekong Delta Vietnam",
+        "vi_titles": [
+            "Chợ nổi và sông nước miền Tây đồng bằng sông Cửu Long",
+            "Kênh rạch xanh mát rợp bóng dừa nước miền Tây",
+            "Đời sống thuyền bè nhộn nhịp trên sông Mê Kông",
+            "Cảnh quan miệt vườn yên bình vùng sông nước Nam Bộ",
+        ],
+        "vi_tags": "miền tây, đồng bằng sông cửu long, chợ nổi, sông nước, thuyền bè, việt nam",
+        "quota": 12,
+    },
+    {
+        "slug": "thien-nhien-va-kien-truc-viet-nam",
+        "col_name": "Thiên nhiên và Kiến trúc Việt Nam",
+        "query": "Phong Nha Vietnam",
+        "vi_titles": [
+            "Hang động thạch nhũ kỳ vĩ tại Phong Nha Kẻ Bàng",
+            "Thiên nhiên núi rừng và sông Son Quảng Bình",
+            "Vòm hang đá vôi tráng lệ di sản Phong Nha",
+            "Khám phá vẻ đẹp hoang sơ vườn quốc gia Phong Nha",
+        ],
+        "vi_tags": "phong nha, hang động, thạch nhũ, quảng bình, di sản thiên nhiên, việt nam",
+        "quota": 12,
+    },
+    {
+        "slug": "thien-nhien-va-kien-truc-viet-nam",
+        "col_name": "Thiên nhiên và Kiến trúc Việt Nam",
+        "query": "pagoda temple Vietnam",
+        "vi_titles": [
+            "Ngôi chùa cổ mái ngói cong truyền thống Việt Nam",
+            "Kiến trúc tâm linh thanh tịnh tại ngôi chùa Việt",
+            "Tháp chùa cổ kính giữa khuôn viên cây xanh yên bình",
+            "Nét chạm khắc tinh xảo trên mái chùa Việt Nam",
+        ],
+        "vi_tags": "chùa cổ, kiến trúc tâm linh, mái ngói cong, tháp chùa, văn hóa việt nam",
+        "quota": 12,
+    },
+    # 5. Đời sống và Đồ vật quen thuộc (+5)
+    {
+        "slug": "doi-song-va-do-vat",
+        "col_name": "Đời sống và Đồ vật quen thuộc",
+        "query": "vintage film camera",
+        "vi_titles": [
+            "Chiếc máy ảnh cơ chụp phim cổ điển tinh xảo",
+            "Ống kính và thân máy ảnh nhiếp ảnh cổ điển",
+            "Máy ảnh phim retro dành cho người yêu nhiếp ảnh",
+            "Cận cảnh chi tiết cơ khí chiếc máy ảnh cổ",
+        ],
+        "vi_tags": "máy ảnh cổ, máy ảnh phim, ống kính, nhiếp ảnh, đồ vật cổ điển",
+        "quota": 12,
+    },
+    {
+        "slug": "doi-song-va-do-vat",
+        "col_name": "Đời sống và Đồ vật quen thuộc",
+        "query": "handmade ceramic pottery",
+        "vi_titles": [
+            "Bình gốm sứ thủ công mỹ nghệ tinh tế",
+            "Nghệ thuật tạo hình gốm sứ trên bàn xoay thủ công",
+            "Bộ đồ gốm men truyền thống đậm nét văn hóa",
+            "Sản phẩm gốm sứ nghệ thuật trưng bày đẹp mắt",
+        ],
+        "vi_tags": "gốm sứ, đồ gốm thủ công, làng nghề, mỹ nghệ, bình gốm",
+        "quota": 12,
+    },
+    {
+        "slug": "doi-song-va-do-vat",
+        "col_name": "Đời sống và Đồ vật quen thuộc",
+        "query": "violin musical instrument",
+        "vi_titles": [
+            "Cây đàn violin gỗ bóng mượt kèm vĩ kéo",
+            "Nhạc cụ đàn vĩ cầm cổ điển chế tác tinh xảo",
+            "Cận cảnh thân đàn violin và dây đàn âm nhạc",
+            "Đàn vĩ cầm dành cho biểu diễn hòa tấu thính phòng",
+        ],
+        "vi_tags": "đàn violin, vĩ cầm, nhạc cụ dây, âm nhạc cổ điển, gỗ thủ công",
+        "quota": 12,
+    },
+    {
+        "slug": "doi-song-va-do-vat",
+        "col_name": "Đời sống và Đồ vật quen thuộc",
+        "query": "cherry blossom sakura",
+        "vi_titles": [
+            "Hoa anh đào nở rộ sắc hồng dịu dàng mùa xuân",
+            "Cành hoa anh đào khoe sắc dưới nắng xuân trong trẻo",
+            "Con đường rợp bóng hoa anh đào nở rực rỡ",
+            "Cận cảnh chùm hoa anh đào mỏng manh tuyệt đẹp",
+        ],
+        "vi_tags": "hoa anh đào, sakura, hoa mùa xuân, màu hồng, thiên nhiên lãng mạn",
+        "quota": 12,
+    },
+    {
+        "slug": "doi-song-va-do-vat",
+        "col_name": "Đời sống và Đồ vật quen thuộc",
+        "query": "orchid flower bloom",
+        "vi_titles": [
+            "Cành hoa lan nở rực rỡ đầy thanh lịch",
+            "Vẻ đẹp kiêu sa của bông hoa lan nhiệt đới",
+            "Cận cảnh cánh hoa lan tươi thắm trong vườn",
+            "Chậu hoa lan trang trí mang sắc màu tự nhiên",
+        ],
+        "vi_tags": "hoa lan, phong lan, bông hoa đẹp, thực vật cảnh, sắc màu tự nhiên",
+        "quota": 12,
+    },
+    # 6. Ẩm thực Việt Nam và Đồ uống (+5)
+    {
+        "slug": "am-thuc-viet-nam-va-do-uong",
+        "col_name": "Ẩm thực Việt Nam và Đồ uống",
+        "query": "Vietnamese spring rolls",
+        "vi_titles": [
+            "Đĩa gỏi cuốn tôm thịt tươi ngon kèm nước chấm",
+            "Món nem cuốn truyền thống đậm đà hương vị Việt",
+            "Gỏi cuốn rau sống thanh mát đặc trưng ẩm thực Việt",
+            "Chả giò nem rán giòn rụm hấp dẫn bữa ăn",
+        ],
+        "vi_tags": "gỏi cuốn, nem rán, chả giò, ẩm thực việt nam, món ăn truyền thống",
+        "quota": 12,
+    },
+    {
+        "slug": "am-thuc-viet-nam-va-do-uong",
+        "col_name": "Ẩm thực Việt Nam và Đồ uống",
+        "query": "green tea teapot cup",
+        "vi_titles": [
+            "Ấm trà gốm và tách trà xanh thanh tao",
+            "Thưởng thức trà nóng trong không gian tĩnh lặng",
+            "Bộ ấm chén pha trà truyền thống thơm ngát",
+            "Chén trà xanh đậm hương vị văn hóa Á Đông",
+        ],
+        "vi_tags": "trà xanh, ấm trà, chén trà, trà đạo, đồ uống truyền thống",
+        "quota": 12,
+    },
+    {
+        "slug": "am-thuc-viet-nam-va-do-uong",
+        "col_name": "Ẩm thực Việt Nam và Đồ uống",
+        "query": "artisan bakery bread pastry",
+        "vi_titles": [
+            "Những ổ bánh mì và bánh ngọt nướng vàng thơm phức",
+            "Quầy bánh nướng thủ công hấp dẫn buổi sáng",
+            "Bánh sừng bò và bánh mì giòn tan mới ra lò",
+            "Hương vị thơm ngon từ tiệm bánh ngọt hiện đại",
+        ],
+        "vi_tags": "bánh nướng, bánh ngọt, bánh mì thủ công, tiệm bánh, bữa sáng",
+        "quota": 12,
+    },
+    {
+        "slug": "am-thuc-viet-nam-va-do-uong",
+        "col_name": "Ẩm thực Việt Nam và Đồ uống",
+        "query": "iced coffee glass",
+        "vi_titles": [
+            "Ly cà phê đá mát lạnh cho ngày làm việc tỉnh táo",
+            "Cà phê sữa đá thơm béo phong cách quán cà phê",
+            "Cốc cà phê pha lạnh đặt trên bàn gỗ sáng sớm",
+            "Thức uống cà phê đá giải nhiệt đầy năng lượng",
+        ],
+        "vi_tags": "cà phê đá, cà phê sữa đá, ly cà phê, đồ uống giải khát, quán cà phê",
+        "quota": 12,
+    },
+    {
+        "slug": "am-thuc-viet-nam-va-do-uong",
+        "col_name": "Ẩm thực Việt Nam và Đồ uống",
+        "query": "Asian street food market",
+        "vi_titles": [
+            "Khu chợ ẩm thực đường phố nhộn nhịp sắc màu",
+            "Gian hàng món ăn đường phố châu Á hấp dẫn thực khách",
+            "Không khí tấp nập tại phố ẩm thực về đêm",
+            "Đa dạng món ăn đặc sản tại chợ đêm địa phương",
+        ],
+        "vi_tags": "ẩm thực đường phố, chợ đêm, quán ăn, đặc sản địa phương, văn hóa ẩm thực",
+        "quota": 12,
+    },
+    # 7. Động vật và Thiên nhiên hoang dã (+5)
+    {
+        "slug": "dong-vat-va-thien-nhien-hoang-da",
+        "col_name": "Động vật và Thiên nhiên hoang dã",
+        "query": "sea turtle underwater",
+        "vi_titles": [
+            "Chú rùa biển bơi thong dong dưới làn nước trong xanh",
+            "Rùa biển hoang dã giữa đại dương bao la",
+            "Sinh vật biển rùa xanh lặn gần rạn san hô",
+            "Khoảnh khắc tuyệt đẹp của rùa biển dưới lòng đại dương",
+        ],
+        "vi_tags": "rùa biển, đại dương, động vật biển, lặn biển, thiên nhiên hoang dã",
+        "quota": 12,
+    },
+    {
+        "slug": "dong-vat-va-thien-nhien-hoang-da",
+        "col_name": "Động vật và Thiên nhiên hoang dã",
+        "query": "giant panda",
+        "vi_titles": [
+            "Chú gấu trúc đáng yêu đang thưởng thức lá tre",
+            "Gấu trúc khổng lồ với bộ lông đen trắng đặc trưng",
+            "Khoảnh khắc ngộ nghĩnh của gấu trúc trong khu bảo tồn",
+            "Động vật quý hiếm gấu trúc giữa rừng trúc xanh",
+        ],
+        "vi_tags": "gấu trúc, động vật quý hiếm, bảo tồn thiên nhiên, dễ thương, hoang dã",
+        "quota": 12,
+    },
+    {
+        "slug": "dong-vat-va-thien-nhien-hoang-da",
+        "col_name": "Động vật và Thiên nhiên hoang dã",
+        "query": "horse pasture meadow",
+        "vi_titles": [
+            "Đàn ngựa thong dong gặm cỏ trên thảo nguyên xanh",
+            "Chú ngựa khỏe khoắn tung vó giữa đồng cỏ rộng lớn",
+            "Cảnh đồng quê thanh bình với những chú ngựa tự do",
+            "Vẻ đẹp mạnh mẽ của loài ngựa ngoài thiên nhiên",
+        ],
+        "vi_tags": "con ngựa, đàn ngựa, thảo nguyên, đồng cỏ xanh, động vật",
+        "quota": 12,
+    },
+    {
+        "slug": "dong-vat-va-thien-nhien-hoang-da",
+        "col_name": "Động vật và Thiên nhiên hoang dã",
+        "query": "owl bird wildlife",
+        "vi_titles": [
+            "Chú chim cú mèo với đôi mắt tròn sắc sảo trên cành cây",
+            "Chim cú hoang dã ngụy trang giữa tán rừng tự nhiên",
+            "Cận cảnh bộ lông tinh tế của loài cú mèo săn mồi",
+            "Khoảnh khắc tĩnh lặng của chim cú trong tự nhiên",
+        ],
+        "vi_tags": "chim cú, cú mèo, chim hoang dã, rừng tự nhiên, động vật",
+        "quota": 12,
+    },
+    {
+        "slug": "dong-vat-va-thien-nhien-hoang-da",
+        "col_name": "Động vật và Thiên nhiên hoang dã",
+        "query": "coral reef fish underwater",
+        "vi_titles": [
+            "Rạn san hô rực rỡ sắc màu và đàn cá nhiệt đới",
+            "Thế giới sinh vật biển đa dạng dưới lòng đại dương",
+            "Đàn cá nhiều màu sắc bơi lượn quanh rạn san hô",
+            "Hệ sinh thái san hô tự nhiên trong làn nước biếc",
+        ],
+        "vi_tags": "rạn san hô, cá biển, sinh vật đại dương, thiên nhiên dưới nước, lặn biển",
+        "quota": 12,
+    },
+    # 8. Công nghệ, Giao thông và Đô thị (+5)
+    {
+        "slug": "cong-nghe-giao-thong-va-do-thi",
+        "col_name": "Công nghệ, Giao thông và Đô thị",
+        "query": "wind turbine renewable energy",
+        "vi_titles": [
+            "Cánh đồng tuabin điện gió năng lượng sạch trên đồi",
+            "Trụ quạt điện gió khổng lồ quay dưới bầu trời xanh",
+            "Công nghệ năng lượng tái tạo từ sức gió hiện đại",
+            "Hệ thống điện gió thân thiện môi trường ven biển",
+        ],
+        "vi_tags": "điện gió, tuabin gió, năng lượng tái tạo, năng lượng sạch, môi trường",
+        "quota": 12,
+    },
+    {
+        "slug": "cong-nghe-giao-thong-va-do-thi",
+        "col_name": "Công nghệ, Giao thông và Đô thị",
+        "query": "solar panels power plant",
+        "vi_titles": [
+            "Cánh đồng pin năng lượng mặt trời quy mô lớn",
+            "Hệ thống tấm pin quang điện thu năng lượng xanh",
+            "Nhà máy điện mặt trời hiện đại dưới nắng rực rỡ",
+            "Giải pháp công nghệ năng lượng mặt trời bền vững",
+        ],
+        "vi_tags": "điện mặt trời, tấm pin mặt trời, quang điện, năng lượng xanh, công nghệ",
+        "quota": 12,
+    },
+    {
+        "slug": "cong-nghe-giao-thong-va-do-thi",
+        "col_name": "Công nghệ, Giao thông và Đô thị",
+        "query": "lighthouse sea coast",
+        "vi_titles": [
+            "Ngọn hải đăng sừng sững trên mỏm đá ven biển",
+            "Tháp hải đăng dẫn đường tàu thuyền giữa sóng biển",
+            "Cảnh biển thơ mộng bên ngọn hải đăng cổ kính",
+            "Kiến trúc hải đăng nổi bật giữa trời biển bao la",
+        ],
+        "vi_tags": "ngọn hải đăng, bờ biển, kiến trúc hàng hải, đại dương, cảnh đẹp",
+        "quota": 12,
+    },
+    {
+        "slug": "cong-nghe-giao-thong-va-do-thi",
+        "col_name": "Công nghệ, Giao thông và Đô thị",
+        "query": "sailboat harbor marina",
+        "vi_titles": [
+            "Thuyền buồm trắng căng gió trên mặt biển xanh",
+            "Bến du thuyền và những con thuyền buồm neo đậu",
+            "Cảnh cảng biển yên bình với hàng cột buồm vươn cao",
+            "Hành trình ra khơi của thuyền buồm dưới nắng chiều",
+        ],
+        "vi_tags": "thuyền buồm, bến cảng, du thuyền, mặt biển, giao thông đường thủy",
+        "quota": 12,
+    },
+    {
+        "slug": "cong-nghe-giao-thong-va-do-thi",
+        "col_name": "Công nghệ, Giao thông và Đô thị",
+        "query": "city tram streetcar",
+        "vi_titles": [
+            "Tàu điện mặt đất hiện đại di chuyển qua trung tâm phố",
+            "Hệ thống xe điện đô thị giao thông công cộng văn minh",
+            "Đoàn tàu tram lướt êm trên đường ray thành phố",
+            "Phương tiện giao thông xanh tàu điện giữa phố cổ",
+        ],
+        "vi_tags": "tàu điện, xe điện đô thị, tram, giao thông công cộng, thành phố",
+        "quota": 12,
+    },
 ]
 
 
@@ -752,7 +1307,7 @@ def title_stem(raw: str) -> str:
 def compute_dhash(img_bytes: bytes) -> int:
     with Image.open(io.BytesIO(img_bytes)) as im:
         g = im.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
-        px = list(g.getdata())
+        px = list(g.get_flattened_data()) if hasattr(g, "get_flattened_data") else list(g.getdata())
         bits = 0
         for r in range(8):
             row_off = r * 9
@@ -1112,12 +1667,30 @@ def search_wikimedia_candidates(query: str, limit: int = 50, offset: int = 0) ->
                 if not lic_url.startswith("http"):
                     lic_url = LICENSE_URLS[lic_code]
 
-                artist = strip_html((meta.get("Artist") or {}).get("value")) or "Wikimedia Commons Contributor"
+                artist = strip_html((meta.get("Artist") or {}).get("value"))
+                if not artist or len(artist) < 2:
+                    continue
+                artist_low = artist.lower()
+                if any(
+                    bad in artist_low
+                    for bad in (
+                        "unknown",
+                        "anonymous",
+                        "uncredited",
+                        "not provided",
+                        "unspecified",
+                        "wikimedia commons contributor",
+                        "không rõ",
+                        "khong ro",
+                        "n/a",
+                    )
+                ):
+                    continue
                 if len(artist) > 100:
                     artist = artist[:97].rstrip() + "..."
 
                 src_url = (ii.get("descriptionurl") or "").strip()
-                if not src_url.startswith("https://commons.wikimedia.org/"):
+                if not src_url.startswith("https://commons.wikimedia.org/wiki/File:"):
                     continue
                 dl_url = (ii.get("thumburl") or ii.get("url") or "").strip()
                 if not dl_url.startswith("http"):
