@@ -1,0 +1,373 @@
+/* ==========================================================================
+   SWISS EDITORIAL COLLAGE FOOTER
+   Faithful art direction from reference:
+     - Crisp light studio paper canvas (#FAFAFA) with subtle top hairline
+     - Top-left muted two-line uppercase label ("KHO ẢNH / MÃ NGUỒN MỞ")
+     - Monumental full-width jet-black display wordmark ("khoanh(vi)") sitting
+       dramatically behind 5 asymmetric floating real photographs + micro-spec label
+     - Clean lower Swiss editorial grid preserving quick-search, links & legal bar
+   ========================================================================== */
+
+.ed-footer {
+  position: relative;
+  z-index: 40;
+  margin-top: 0;
+  background: #FAFAFA;
+  color: #141413;
+  border-top: 1px solid rgba(20, 20, 19, 0.08);
+  overflow: hidden;
+  padding-top: clamp(3rem, 5.5vw, 4.75rem);
+  padding-bottom: clamp(2rem, 3.5vw, 3rem);
+}
+
+/* ---- UPPER COLLAGE CANVAS (Exact Reference Composition!) ---- */
+.ed-collage-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  min-height: clamp(390px, 42vw, 600px);
+  padding: 0 clamp(1.25rem, 4vw, 4rem);
+}
+
+/* Top-left muted architectural label (mirrors "COMMUNITY / DRIVEN") */
+.ed-top-label {
+  position: relative;
+  z-index: 25;
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: clamp(1.65rem, 3.1vw, 3rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #8A8A86;
+}
+
+/* Monumental full-bleed black display wordmark behind the photos (mirrors "listen($)") */
+.ed-giant-wordmark {
+  position: absolute;
+  left: -1.2%;
+  right: -1.2%;
+  bottom: clamp(1.2rem, 3.5vw, 3.2rem);
+  z-index: 10;
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: clamp(3.25rem, 15.6vw, 16.5rem);
+  font-weight: 700;
+  line-height: 0.84;
+  letter-spacing: -0.055em;
+  color: #090909;
+  white-space: nowrap;
+  text-align: center;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* 5 Asymmetric Floating Real Photographs Overlapping the Giant Wordmark */
+.ed-photo-card {
+  position: absolute;
+  z-index: 20;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #E5E5E2;
+  box-shadow:
+    0 22px 46px -18px rgba(0, 0, 0, 0.28),
+    0 4px 12px -4px rgba(0, 0, 0, 0.10);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ed-photo-card:hover {
+  transform: translate3d(0, -6px, 0) scale(1.02);
+}
+
+.ed-photo-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Card 1: Small crisp landscape frame below "KHO ẢNH / MÃ NGUỒN MỞ" */
+.ed-p1 {
+  left: clamp(1.25rem, 4vw, 4rem);
+  top: clamp(6.6rem, 11.5vw, 10.2rem);
+  width: clamp(104px, 12.2vw, 195px);
+  aspect-ratio: 4 / 3;
+}
+
+/* Card 2: Tall portrait overlapping left half of "khoanh(vi)" */
+.ed-p2 {
+  left: clamp(15%, 18.5%, 19%);
+  top: clamp(5.8rem, 10vw, 9.2rem);
+  width: clamp(148px, 18.8vw, 305px);
+  aspect-ratio: 4 / 5.1;
+}
+
+/* Card 3: Dominant centerpiece portrait rising highest above the wordmark */
+.ed-p3 {
+  left: 42.5%;
+  top: clamp(1.4rem, 3.2vw, 2.8rem);
+  width: clamp(156px, 19.6vw, 318px);
+  aspect-ratio: 4 / 4.9;
+}
+
+/* Stacked micro-spec caption tucked beside Card 3 (mirrors "RADIO / MUSIC / PLAYER / INTERFACE") */
+.ed-micro-spec {
+  position: absolute;
+  left: 65.5%;
+  top: clamp(3.6rem, 6.2vw, 5.8rem);
+  z-index: 25;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: clamp(9.5px, 0.85vw, 11.5px);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1D1D1F;
+}
+
+/* Card 4: Square vibrant artwork overlapping "(vi)" */
+.ed-p4 {
+  left: 65.5%;
+  top: clamp(8.6rem, 14.5vw, 13.2rem);
+  width: clamp(145px, 18.5vw, 300px);
+  aspect-ratio: 1 / 1.04;
+}
+
+/* Card 5: Edge-bleeding far-right portrait frame */
+.ed-p5 {
+  right: -2.2%;
+  top: clamp(1.8rem, 3.6vw, 3.1rem);
+  width: clamp(118px, 13.5vw, 225px);
+  aspect-ratio: 4 / 5.2;
+}
+
+/* ---- LOWER EDITORIAL CONTENT & LINKS GRID ---- */
+.ed-footer-body {
+  position: relative;
+  z-index: 25;
+  max-width: 1440px;
+  margin: clamp(1.25rem, 2.5vw, 2.25rem) auto 0;
+  padding: 0 clamp(1.25rem, 4vw, 4rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr) minmax(0, 0.95fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: start;
+}
+
+/* Left Column: Concise Editorial Paragraph + Minimalist Search Input (mirrors bottom paragraph of reference!) */
+.ed-brand-col {
+  padding-left: clamp(0rem, 12vw, 11rem);
+}
+
+.ed-brand-copy {
+  margin: 0;
+  max-width: 380px;
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  color: #6E6E73;
+}
+
+.ed-quick-form {
+  margin-top: 1.35rem;
+  max-width: 390px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1.5px solid rgba(20, 20, 19, 0.25);
+  padding-bottom: 0.45rem;
+  transition: border-color 0.2s ease;
+}
+
+.ed-quick-form:focus-within {
+  border-bottom-color: #141413;
+}
+
+.ed-quick-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  color: #141413;
+  padding: 0.2rem 0;
+}
+
+.ed-quick-input::placeholder {
+  color: #8E8E93;
+}
+
+.ed-quick-submit {
+  border: 0;
+  background: #141413;
+  color: #FFFFFF;
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.ed-quick-submit:hover {
+  background: #0071E3;
+  transform: translateY(-1px);
+}
+
+/* Right Swiss Navigation Columns */
+.ed-nav-col-title {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8A8A86;
+  margin-bottom: 0.9rem;
+}
+
+.ed-nav-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+}
+
+.ed-nav-links a {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #1D1D1F;
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  transition: color 0.2s ease;
+}
+
+.ed-nav-links a:hover {
+  color: #0071E3;
+}
+
+/* Hairline Legal & Open-Source Attribution Bottom Bar */
+.ed-footer-bottom {
+  max-width: 1440px;
+  margin: clamp(2.5rem, 4.5vw, 3.75rem) auto 0;
+  padding: 1.35rem clamp(1.25rem, 4vw, 4rem) 0;
+  border-top: 1px solid rgba(20, 20, 19, 0.09);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ed-footer-copy {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #6E6E73;
+}
+
+.ed-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.ed-footer-legal a {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #52524E;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.ed-footer-legal a:hover {
+  color: #0071E3;
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 1023px) {
+  .ed-collage-stage {
+    min-height: 410px;
+  }
+  .ed-p1 {
+    left: 2rem;
+    top: 7.4rem;
+    width: 120px;
+  }
+  .ed-p2 {
+    left: 22%;
+    top: 6.2rem;
+    width: 168px;
+  }
+  .ed-p3 {
+    left: 48%;
+    top: 2.2rem;
+    width: 176px;
+  }
+  .ed-micro-spec {
+    left: 74%;
+    top: 3.4rem;
+  }
+  .ed-p4 {
+    left: 73%;
+    top: 8.6rem;
+    width: 165px;
+  }
+  .ed-p5 {
+    display: none;
+  }
+  .ed-footer-body {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ed-brand-col {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .ed-collage-stage {
+    min-height: 270px;
+  }
+  .ed-top-label {
+    font-size: 1.4rem;
+  }
+  .ed-p1,
+  .ed-micro-spec {
+    display: none;
+  }
+  .ed-p2 {
+    left: 4.5%;
+    top: 4.9rem;
+    width: 30%;
+  }
+  .ed-p3 {
+    left: 36.5%;
+    top: 2.8rem;
+    width: 30%;
+  }
+  .ed-p4 {
+    left: 69%;
+    top: 5.4rem;
+    width: 26.5%;
+  }
+  .ed-footer-body {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+  .ed-footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
