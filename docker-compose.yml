@@ -7,17 +7,17 @@ services:
     image: mysql:8.0
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASS:-vault_root_pass}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASS:-vault_root_pass}
       MYSQL_DATABASE: ${DB_NAME:-vietnamese_image_vault}
-      MYSQL_USER: ${DB_USER:-vault_user}
-      MYSQL_PASSWORD: ${DB_PASS:-vault_root_pass}
+      MYSQL_USER: ${DOCKER_DB_USER:-vault_user}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASS:-vault_root_pass}
     ports:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./database/schema_mysql.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASS:-vault_root_pass}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DOCKER_MYSQL_ROOT_PASS:-vault_root_pass}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -60,8 +60,8 @@ services:
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${DB_NAME:-vietnamese_image_vault}
-      DB_USER: ${DB_USER:-vault_user}
-      DB_PASS: ${DB_PASS:-vault_root_pass}
+      DB_USER: ${DOCKER_DB_USER:-vault_user}
+      DB_PASS: ${DOCKER_DB_PASS:-vault_root_pass}
       PYTHON_SERVICE_URL: http://python-ai:8001
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token-change-me}
       DEMO_ADMIN_USER: ${DEMO_ADMIN_USER:-admin}

@@ -82,4 +82,16 @@ Toàn bộ **45 ảnh thực tế** trong bản bàn giao (`data/sample_images/`
 | `img-44` | `wiki_life_cat_sleeping.jpg` | Đời sống và Đồ vật quen thuộc | Jakub Hałun | `CC-BY-SA-4.0` | [Wikimedia](https://commons.wikimedia.org/wiki/File:20100727_Nikko_Tosho-gu_Nemuri-neko_5965.jpg) |
 | `img-45` | `wiki_life_dog_grass.jpg` | Đời sống và Đồ vật quen thuộc | Shixart1985 | `CC-BY-4.0` | [Wikimedia](https://commons.wikimedia.org/wiki/File:A_black_dog_lies_comfortably_on_lush_green_grass,_gazing_thoughtfully_into_the_distance.jpg) |
 
+### Tập ảnh mở rộng đã kiểm định nguồn gốc (`data/expanded_images/` — 955 ảnh)
+
+Ngoài 45 ảnh lõi trên, dự án bổ sung **955 ảnh thật hợp pháp từ Wikimedia Commons** (nâng tổng kho lên **1.000 ảnh** phủ 8 bộ sưu tập, 87 chủ đề đa dạng), lưu đầy đủ thông tin ghi công TASL từng tệp (`image_id`, `filename`, `title`, `author_name`, `source_url`, `license_code`, `license_url`, `attribution_note`) tại [data/metadata_expanded.csv](data/metadata_expanded.csv):
+
+- **Nguồn duy nhất:** 100% đường dẫn tệp gốc `https://commons.wikimedia.org/wiki/File:...` (`0` ảnh ngoài nguồn, `0` đường dẫn rỗng).
+- **Kiểm định tác giả nghiêm ngặt:** Đã loại bỏ toàn bộ ảnh không rõ tác giả (`Unknown`, `Anonymous`, `Uncredited`, `Wikimedia Commons Contributor` chung chung) — **100% (1.000/1.000 ảnh) có tên tác giả cụ thể**.
+- **Phân bổ giấy phép mở trên toàn kho 1.000 ảnh:**
+  - `CC-BY-SA-4.0`: **596 ảnh** (`https://creativecommons.org/licenses/by-sa/4.0/deed.vi`)
+  - `CC-BY-4.0`: **225 ảnh** (`https://creativecommons.org/licenses/by/4.0/deed.vi`)
+  - `CC0-1.0` (Public Domain): **179 ảnh** (`https://creativecommons.org/publicdomain/zero/1.0/deed.vi`)
+- **Chống trùng lặp 4 lớp:** Không trùng `source_url`, không trùng `SHA-256`, không trùng tiêu đề và lọc ảnh gần giống thị giác bằng Perceptual dHash (Hamming ≤ 8).
+
 Bộ mô tả kiểm thử tiếng Việt (`data/eval_queries.csv`, gồm 10 truy vấn 1 thuộc tính và 10 truy vấn 2 thuộc tính) phát hành kèm theo giấy phép **CC BY 4.0**, lưu rõ cột `author_group`.
