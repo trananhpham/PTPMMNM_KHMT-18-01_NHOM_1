@@ -2,6 +2,17 @@
 
 Mọi thay đổi đáng chú ý của dự án **Kho ảnh tra cứu bằng mô tả tiếng Việt (Đề tài 21 — FIT4111)** được ghi nhận theo chuẩn [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/) và [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] — 2026-12-18
+### Added
+- **Vision-Floor Fusion 2 tầng (`python-service/app/index_store.py`):** Giữ sàn điểm thị giác SigLIP cho ảnh khớp mạnh về nội dung ảnh ngay cả khi người dùng đặt tiêu đề không liên quan (kiểm chứng 8/8 = 100% lên Trang 1 vs 0% của `meta_only`), bổ sung unit test `test_strong_vision_surfaces_image_even_with_unrelated_title`.
+- **Phân trang kết quả tìm kiếm (`/gallery?q=...&page=` & `/api/public/search`):** Nạp pool tối đa 120 ảnh đạt ngưỡng và hỗ trợ phân trang mượt trên cả server-rendered HTML và live-search AJAX (`app.js`), trả thêm `total_matches`, `page`, `total_pages`.
+- **Bộ Benchmark định lượng 42 kịch bản (Plan G):** Bổ sung `scripts/benchmark_eval.py`, xuất báo cáo khoa học `docs/BENCHMARK_REPORT.md` và bảng dữ liệu chi tiết `docs/benchmark_results.csv` (1 & 2 thuộc tính, không dấu, đồng nghĩa/typo, phủ định và ảnh đặt tên lệch trên toàn kho 1.000 ảnh).
+
+### Changed
+- **Chuẩn hóa 512/1.000 mô tả tiếng Việt (`data/metadata_expanded.csv`):** Soát ảnh trực tiếp & cập nhật tiêu đề/thẻ mô tả chuẩn xác theo nội dung thật (`0` tiêu đề trùng, `0` nhóm thẻ trùng, `0` hậu tố tiếng Anh trong ngoặc, chuyển `212` ảnh sai danh mục về đúng bộ sưu tập; độ khớp thị giác–mô tả tăng `+53,4%`).
+- **Tinh chỉnh chấm điểm từ ghép tiếng Việt (`python-service/app/vi_text.py`):** Loại cặp bigram chứa hư từ, giảm nhiễu ghép âm tiết rời rạc (`xe máy` ≠ `phòng máy`) và thu hẹp đồng nghĩa `"phòng thực hành máy tính"`.
+- **Tinh gọn giao diện thẻ ảnh & giảm hình khối lồng nhau (`style.css`):** Căn 3 nút `Mở ảnh gốc`, `Chi tiết & ghi công`, `+ Lưu ghi công` thẳng 1 hàng ngang duy nhất (cân lề `15,51px`, `0px` tràn mép); bỏ hộp xám lồng trong thẻ ảnh, biểu đồ xu hướng và chân sidebar; đồng bộ tài liệu `README.md` khớp hoàn toàn với phiên bản `v1.5.0`.
+
 ## [1.4.0] — 2026-12-18
 ### Added
 - **Thiết kế lại toàn bộ trang Landing theo phong cách Apple / Big Tech Studio (`#F5F5F7` / `#FFFFFF` / `#1D1D1F` / `#0071E3`):**

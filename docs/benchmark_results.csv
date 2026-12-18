@@ -1,0 +1,75 @@
+﻿suite,mode,query,exact_rank,partial_rank,beat_partial,top1_id,top1_title,ai_latency_ms,wall_latency_ms
+1_attr,meta_only,bảng trắng,1,35,yes,img-04,Phòng học trống có bảng trắng treo tường và bàn ghế đen,61,226.9
+1_attr,meta_only,phòng máy tính,1,,yes,img-03,Phòng máy tính sinh viên với dãy màn hình và laptop,88,237.9
+1_attr,meta_only,giá sách thư viện,2,,yes,exp-593,Một hốc kệ sách nhiều tầng nằm quanh phòng đọc chính Thư viện Quốc hội Mỹ,72,206.1
+1_attr,meta_only,ống nghiệm hóa học,1,27,yes,img-10,Dụng cụ thí nghiệm hóa học với ống nghiệm nhiều màu,43,196.1
+1_attr,meta_only,nhà ăn sinh viên,1,,yes,img-13,Nhà ăn sinh viên có nhiều bàn vuông và ghế ngồi,74,225.3
+1_attr,meta_only,xe đạp trong sân trường,1,10,yes,img-14,Xe đạp khung đỏ dựng tại giá để xe trong khuôn viên,81,385.4
+1_attr,meta_only,bát phở bò,1,,yes,img-32,Bát phở bò nóng hổi với rau thơm và chanh ớt,42,208.4
+1_attr,meta_only,con mèo đang ngủ,1,49,yes,img-44,Con mèo nằm ngủ cuộn tròn yên bình,44,195.0
+1_attr,meta_only,kính hiển vi phòng thí nghiệm,1,30,yes,img-39,Kính hiển vi trong phòng thí nghiệm khoa học,47,186.4
+1_attr,meta_only,hoa sen màu hồng,1,,yes,img-30,Bông hoa sen hồng nở rộ giữa đầm lá xanh,42,206.2
+2_attr,meta_only,phòng máy có bảng trắng,1,3,yes,img-01,Phòng máy tính có bảng trắng lớn treo tường,102,257.9
+2_attr,meta_only,bàn gỗ có laptop và cốc cà phê,1,3,yes,img-09,"Bàn gỗ đặt laptop mở, cốc cà phê đen và bút chì",156,328.2
+2_attr,meta_only,phòng học có bảng xanh và bàn ghế gỗ,1,3,yes,img-05,Phòng học bàn ghế gỗ với bảng xanh và đồng hồ,130,299.3
+2_attr,meta_only,chồng sách có đèn bàn cạnh cửa sổ,1,3,yes,img-08,Chồng sách dày dưới đèn bàn sáng cạnh cửa sổ,123,297.5
+2_attr,meta_only,hội trường có hàng ghế màu đỏ,1,26,yes,img-12,Hội trường lớn với các hàng ghế màu đỏ và sân khấu,124,284.4
+2_attr,meta_only,sân trường có cây xanh và tượng đài,1,,yes,img-11,Sân khuôn viên đại học có hàng cây xanh và tượng đài,107,287.6
+2_attr,meta_only,phố cổ hội an có đèn lồng,1,,yes,img-27,Phố cổ Hội An rực rỡ đèn lồng nhiều màu buổi tối,80,220.0
+2_attr,meta_only,vịnh hạ long có núi đá và thuyền,1,15,yes,img-28,Vịnh Hạ Long với núi đá vôi và thuyền trên mặt biển xanh,96,209.0
+2_attr,meta_only,bãi biển có cát trắng và hàng dừa,1,,yes,img-36,Bãi biển cát trắng có hàng dừa xanh và nước biển trong,115,338.7
+2_attr,meta_only,hồ hoàn kiếm có tháp rùa,1,20,yes,img-25,Hồ Hoàn Kiếm và Tháp Rùa giữa lòng Hà Nội,99,279.7
+1_attr,vision_only,bảng trắng,2,10,yes,exp-1191,Giảng viên cầm thước gỗ giảng bài toán ma trận trước hai tầng bảng đen kín chữ,39,235.1
+1_attr,vision_only,phòng máy tính,3,50,yes,exp-585,Máy chủ phát thanh trực tuyến và máy chủ thư điện tử của đài CFBX trong trường,61,229.2
+1_attr,vision_only,giá sách thư viện,2,,yes,exp-930,Không gian đọc sách đương đại có trần tiêu âm tạo khối trắng uốn lượn ở Jerusalem,65,230.2
+1_attr,vision_only,ống nghiệm hóa học,2,15,yes,exp-1178,"Góc bàn phòng thí nghiệm đại học ngổn ngang cốc thủy tinh, phễu lọc và ống mẫu",35,206.8
+1_attr,vision_only,nhà ăn sinh viên,,18,no,exp-486,"Xe đẩy bán bánh mì vỉa hè trên đường phố Nha Trang, Khánh Hòa",46,179.8
+1_attr,vision_only,xe đạp trong sân trường,13,37,yes,exp-367,Nhà thờ Tin Lành Hội An và người đàn ông đi xe đạp qua vũng nước trên phố,60,240.0
+1_attr,vision_only,bát phở bò,27,28,yes,exp-490,"Hương vị phở bò nóng hổi kèm chanh ớt tại quận Cầu Giấy, Hà Nội",46,250.5
+1_attr,vision_only,con mèo đang ngủ,4,,yes,exp-118,Chú mèo mướp lông ngắn màu xám đen lim dim ngủ ngon lành trên tấm chăn,48,257.7
+1_attr,vision_only,kính hiển vi phòng thí nghiệm,19,,yes,exp-296,Chiếc kính hiển vi phức hợp chuyên dụng để quan sát vi sinh vật trong phòng thí nghiệm,59,251.1
+1_attr,vision_only,hoa sen màu hồng,2,,yes,exp-403,Bông hoa súng vàng giống Adarga nở trên mặt nước tại công viên ở TP. Hồ Chí Minh,48,254.5
+2_attr,vision_only,phòng máy có bảng trắng,30,9,no,exp-671,"Dãy ghế giảng đường tòa nhà Hagey Hall tại Đại học Waterloo, Canada",112,254.6
+2_attr,vision_only,bàn gỗ có laptop và cốc cà phê,1,16,yes,img-09,"Bàn gỗ đặt laptop mở, cốc cà phê đen và bút chì",117,327.8
+2_attr,vision_only,phòng học có bảng xanh và bàn ghế gỗ,2,5,yes,exp-1185,Hội trường sàn gỗ sáng xếp dãy ghế da đen hướng về màn hình trình chiếu lớn,114,364.8
+2_attr,vision_only,chồng sách có đèn bàn cạnh cửa sổ,1,17,yes,img-08,Chồng sách dày dưới đèn bàn sáng cạnh cửa sổ,149,333.2
+2_attr,vision_only,hội trường có hàng ghế màu đỏ,8,,yes,exp-825,Những dãy ghế bọc nỉ đỏ xếp vòng cung hướng về bục giảng đại học Brown,95,248.7
+2_attr,vision_only,sân trường có cây xanh và tượng đài,3,,yes,exp-1033,Vòng xoay Ngã Sáu trung tâm Nha Trang có đài hoa sen bạc và cao ốc,104,223.5
+2_attr,vision_only,phố cổ hội an có đèn lồng,29,17,no,exp-981,Đường ven sông Hoài rợp đèn lồng đỏ vàng trước dãy nhà tường vàng và người đạp xe,129,268.5
+2_attr,vision_only,vịnh hạ long có núi đá và thuyền,5,,yes,exp-738,Khối núi đá vôi dựng đứng giữa vịnh Hạ Long bên chiếc thuyền nhỏ dưới trời mây,147,321.9
+2_attr,vision_only,bãi biển có cát trắng và hàng dừa,6,,yes,exp-1024,Góc nhìn rộng bờ biển nghỉ dưỡng Phú Quốc có cầu gỗ và hàng dừa xanh,108,242.2
+2_attr,vision_only,hồ hoàn kiếm có tháp rùa,1,2,yes,img-25,Hồ Hoàn Kiếm và Tháp Rùa giữa lòng Hà Nội,76,216.0
+1_attr,hybrid,bảng trắng,1,18,yes,img-04,Phòng học trống có bảng trắng treo tường và bàn ghế đen,39,171.2
+1_attr,hybrid,phòng máy tính,1,45,yes,img-01,Phòng máy tính có bảng trắng lớn treo tường,64,204.2
+1_attr,hybrid,giá sách thư viện,1,,yes,img-07,Thư viện đại học sàn gỗ với hai hàng giá sách cao,51,195.6
+1_attr,hybrid,ống nghiệm hóa học,1,27,yes,img-10,Dụng cụ thí nghiệm hóa học với ống nghiệm nhiều màu,34,185.4
+1_attr,hybrid,nhà ăn sinh viên,1,39,yes,img-13,Nhà ăn sinh viên có nhiều bàn vuông và ghế ngồi,43,154.6
+1_attr,hybrid,xe đạp trong sân trường,1,16,yes,img-14,Xe đạp khung đỏ dựng tại giá để xe trong khuôn viên,49,173.4
+1_attr,hybrid,bát phở bò,4,30,yes,exp-473,Tô phở bò tái nước dùng trong đầy hành lá và rau mùi xanh tươi,43,160.9
+1_attr,hybrid,con mèo đang ngủ,1,,yes,img-44,Con mèo nằm ngủ cuộn tròn yên bình,50,172.9
+1_attr,hybrid,kính hiển vi phòng thí nghiệm,2,35,yes,exp-296,Chiếc kính hiển vi phức hợp chuyên dụng để quan sát vi sinh vật trong phòng thí nghiệm,42,186.2
+1_attr,hybrid,hoa sen màu hồng,1,,yes,img-30,Bông hoa sen hồng nở rộ giữa đầm lá xanh,41,209.9
+2_attr,hybrid,phòng máy có bảng trắng,1,3,yes,img-01,Phòng máy tính có bảng trắng lớn treo tường,94,212.2
+2_attr,hybrid,bàn gỗ có laptop và cốc cà phê,1,3,yes,img-09,"Bàn gỗ đặt laptop mở, cốc cà phê đen và bút chì",106,298.9
+2_attr,hybrid,phòng học có bảng xanh và bàn ghế gỗ,1,3,yes,img-05,Phòng học bàn ghế gỗ với bảng xanh và đồng hồ,99,242.9
+2_attr,hybrid,chồng sách có đèn bàn cạnh cửa sổ,1,3,yes,img-08,Chồng sách dày dưới đèn bàn sáng cạnh cửa sổ,91,232.4
+2_attr,hybrid,hội trường có hàng ghế màu đỏ,1,48,yes,img-12,Hội trường lớn với các hàng ghế màu đỏ và sân khấu,85,247.5
+2_attr,hybrid,sân trường có cây xanh và tượng đài,1,,yes,img-11,Sân khuôn viên đại học có hàng cây xanh và tượng đài,90,238.0
+2_attr,hybrid,phố cổ hội an có đèn lồng,2,44,yes,exp-086,Dãy nhà cổ tường vàng mái ngói treo đèn lồng đặc trưng ở phố cổ Hội An,87,294.6
+2_attr,hybrid,vịnh hạ long có núi đá và thuyền,2,17,yes,exp-738,Khối núi đá vôi dựng đứng giữa vịnh Hạ Long bên chiếc thuyền nhỏ dưới trời mây,111,258.8
+2_attr,hybrid,bãi biển có cát trắng và hàng dừa,1,,yes,img-36,Bãi biển cát trắng có hàng dừa xanh và nước biển trong,134,335.2
+2_attr,hybrid,hồ hoàn kiếm có tháp rùa,1,3,yes,img-25,Hồ Hoàn Kiếm và Tháp Rùa giữa lòng Hà Nội,80,237.1
+unaccented,hybrid,phong may co bang trang,1,,phòng máy có bảng trắng,img-01,Phòng máy tính có bảng trắng lớn treo tường,155,326.7
+unaccented,hybrid,gia sach thu vien,1,,giá sách thư viện,img-07,Thư viện đại học sàn gỗ với hai hàng giá sách cao,871,1021.1
+unaccented,hybrid,ban go co laptop va coc ca phe,1,,bàn gỗ có laptop và cốc cà phê,img-09,"Bàn gỗ đặt laptop mở, cốc cà phê đen và bút chì",1086,1224.9
+unaccented,hybrid,pho co hoi an co den long,3,,phố cổ hội an có đèn lồng,exp-086,Dãy nhà cổ tường vàng mái ngói treo đèn lồng đặc trưng ở phố cổ Hội An,1229,1460.2
+unaccented,hybrid,ho hoan kiem co thap rua,1,,hồ hoàn kiếm có tháp rùa,img-25,Hồ Hoàn Kiếm và Tháp Rùa giữa lòng Hà Nội,1034,1174.6
+synonym_typo,hybrid,máy tính xách tay trên bàn gỗ,1,,đồng nghĩa laptop,img-09,"Bàn gỗ đặt laptop mở, cốc cà phê đen và bút chì",448,592.5
+synonym_typo,hybrid,tô phở bò,1,,đồng nghĩa tô/bát phở,exp-466,"Tô phở bò cỡ vừa phục vụ tại quán Milk No Sugar ở Brighton, Anh",401,516.1
+synonym_typo,hybrid,xe hơi,1,,đồng nghĩa ô tô,exp-837,Dàn cánh tay robot công nghiệp màu cam hàn lắp khung ô tô trên dây chuyền,363,474.1
+synonym_typo,hybrid,bàn gỗ có lapotp,1,,typo đảo ký tự lapotp -> laptop,img-09,"Bàn gỗ đặt laptop mở, cốc cà phê đen và bút chì",847,950.5
+synonym_typo,hybrid,kính hiển vi phòng thí nghiêm,1,,typo thiếu dấu phòng thí nghiệm,exp-296,Chiếc kính hiển vi phức hợp chuyên dụng để quan sát vi sinh vật trong phòng thí nghiệm,404,511.0
+negation,hybrid,phòng máy không có bảng trắng,8,,yes,exp-581,Dãy thiết bị lưu trữ mạng 3PAR SAN lắp đặt ở phía bắc phòng máy chủ,66,205.1
+negation,hybrid,phong may khong co bang trang,8,28,yes,exp-581,Dãy thiết bị lưu trữ mạng 3PAR SAN lắp đặt ở phía bắc phòng máy chủ,78,186.7
+negation,hybrid,bàn cà phê không có laptop,1,,yes,img-42,Quán cà phê ấm cúng có nhiều bàn ghế gỗ,411,553.7
+negation,hybrid,thư viện không có đèn bàn,2,,yes,exp-622,Kiến trúc đa tầng hiện đại bên trong thư viện trung tâm Deichman Bjørvika ở Oslo,880,1006.8
