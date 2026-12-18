@@ -213,7 +213,7 @@ final class GalleryController
         $collectionSlug = trim((string) ($_GET['collection'] ?? ''));
         $licenseCode = trim((string) ($_GET['license'] ?? ''));
         $orientation = normalize_orientation(isset($_GET['orientation']) ? (string) $_GET['orientation'] : '');
-        $limit = isset($_GET['limit']) ? max(1, min(60, (int) $_GET['limit'])) : AppConfig::defaultTopK();
+        $limit = isset($_GET['limit']) ? max(1, min(60, (int) $_GET['limit'])) : max(24, AppConfig::defaultTopK());
         $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
         $sort = (string) ($_GET['sort'] ?? 'newest');
         if (!in_array($sort, ['newest', 'title_asc', 'license'], true)) {
@@ -255,7 +255,9 @@ final class GalleryController
                     'latency_ms' => 0,
                 ]);
             } else {
-                $res = $this->python->search($query, $candidateIds, $limit, 'hybrid', AppConfig::hybridAlpha(), true);
+                // Lấy tối đa 120 ảnh đạt ngưỡng để hỗ trợ phân trang kết quả tìm kiếm (tránh cắt mất ảnh đúng sau hạng 24)
+                $searchPoolLimit = max($limit, 120);
+                $res = $this->python->search($query, $candidateIds, $searchPoolLimit, 'hybrid', AppConfig::hybridAlpha(), true);
                 if (!$res['ok'] || !is_array($res['data'])) {
                     $searchError = (string) ($res['error'] ?? 'Dịch vụ tìm kiếm AI tạm thời gián đoạn.');
                 } else {
@@ -277,6 +279,7 @@ final class GalleryController
 
                     // PHP luôn lọc lại chỉ lấy ảnh đang published để đảm bảo kiểm soát quyền hiển thị
                     $foundMap = $this->repos->images->findByIds($rankedIds, true);
+                    $allMatched = [];
                     foreach ($rankedIds as $imgId) {
                         if (!isset($foundMap[$imgId])) {
                             continue;
@@ -286,17 +289,29 @@ final class GalleryController
                             continue;
                         }
                         $img['_score'] = $scoreById[$imgId];
-                        $items[] = $img;
+                        $allMatched[] = $img;
                     }
 
-                    $topScore = !empty($items) ? (float) ($items[0]['_score']['score'] ?? 0.0) : 0.0;
+                    $totalMatches = count($allMatched);
+                    $totalPages = max(1, (int) ceil($totalMatches / $limit));
+                    $curPage = min($page, $totalPages);
+                    $offset = ($curPage - 1) * $limit;
+                    $items = array_slice($allMatched, $offset, $limit);
+                    $pagination = [
+                        'page' => $curPage,
+                        'per_page' => $limit,
+                        'total' => $totalMatches,
+                        'total_pages' => $totalPages,
+                    ];
+
+                    $topScore = !empty($allMatched) ? (float) ($allMatched[0]['_score']['score'] ?? 0.0) : 0.0;
                     $this->logSearchSafe([
                         'query_text' => $query,
                         'search_type' => 'text',
                         'collection_slug' => $collectionSlug,
                         'license_code' => $licenseCode,
                         'orientation' => $orientation,
-                        'result_count' => count($items),
+                        'result_count' => $totalMatches,
                         'top_score' => $topScore,
                         'latency_ms' => (int) ($searchMeta['latency_ms'] ?? 0),
                     ]);
@@ -429,6 +444,7 @@ final class GalleryController
         $licenseCode = trim((string) ($_GET['license'] ?? ''));
         $orientation = normalize_orientation(isset($_GET['orientation']) ? (string) $_GET['orientation'] : '');
         $limit = isset($_GET['limit']) ? max(1, min(100, (int) $_GET['limit'])) : AppConfig::defaultTopK();
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
         $mode = (string) ($_GET['mode'] ?? 'hybrid');
         if (!in_array($mode, ['hybrid', 'vision_only', 'meta_only'], true)) {
             $mode = 'hybrid';
@@ -534,7 +550,8 @@ final class GalleryController
             ], 200, true);
         }
 
-        $res = $this->python->search($query, $candidateIds, $limit, $mode, AppConfig::hybridAlpha(), $applyThreshold);
+        $searchPoolLimit = $applyThreshold ? max($limit * $page, 120) : ($limit * $page);
+        $res = $this->python->search($query, $candidateIds, min(500, $searchPoolLimit), $mode, AppConfig::hybridAlpha(), $applyThreshold);
         if (!$res['ok'] || !is_array($res['data'])) {
             json_response([
                 'status' => 'error',
@@ -555,7 +572,7 @@ final class GalleryController
         }
 
         $foundMap = $this->repos->images->findByIds($rankedIds, true);
-        $out = [];
+        $allOut = [];
         foreach ($rankedIds as $imgId) {
             if (!isset($foundMap[$imgId])) {
                 continue;
@@ -564,18 +581,23 @@ final class GalleryController
             if ($orientation !== '' && $formatted['orientation'] !== $orientation) {
                 continue;
             }
-            $out[] = $formatted;
+            $allOut[] = $formatted;
         }
 
+        $totalMatches = count($allOut);
+        $totalPages = max(1, (int) ceil($totalMatches / $limit));
+        $curPage = min($page, $totalPages);
+        $out = array_slice($allOut, ($curPage - 1) * $limit, $limit);
+
         $latencyMs = (int) ($res['data']['latency_ms'] ?? 0);
-        $topScore = !empty($out) ? (float) ($out[0]['score'] ?? 0.0) : 0.0;
+        $topScore = !empty($allOut) ? (float) ($allOut[0]['score'] ?? 0.0) : 0.0;
         $this->logSearchSafe([
             'query_text' => $query,
             'search_type' => 'text',
             'collection_slug' => $collectionSlug,
             'license_code' => $licenseCode,
             'orientation' => $orientation,
-            'result_count' => count($out),
+            'result_count' => $totalMatches,
             'top_score' => $topScore,
             'latency_ms' => $latencyMs,
         ]);
@@ -587,6 +609,9 @@ final class GalleryController
             'orientation' => $orientation,
             'latency_ms' => $latencyMs,
             'count' => count($out),
+            'total_matches' => $totalMatches,
+            'page' => $curPage,
+            'total_pages' => $totalPages,
             'results' => $out,
         ], 200, true);
     }

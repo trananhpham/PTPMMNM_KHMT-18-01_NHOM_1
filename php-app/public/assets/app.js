@@ -258,9 +258,36 @@
     return '<div class="image-grid">' + cards.join('') + '</div>';
   }
 
-  function runLiveGalleryFilter(queryText, immediate) {
+  function renderSearchPagination(q, f, curPage, totalPages) {
+    if (!totalPages || totalPages <= 1) return '';
+    var makeHref = function (p) {
+      var u = new URLSearchParams();
+      u.set('q', q);
+      if (f.collection) u.set('collection', f.collection);
+      if (f.license) u.set('license', f.license);
+      if (f.orientation) u.set('orientation', f.orientation);
+      if (f.limit) u.set('limit', String(f.limit));
+      u.set('page', String(p));
+      return '/gallery?' + u.toString();
+    };
+    var html = '<nav aria-label="Phân trang kết quả tìm kiếm" style="display:flex;justify-content:center;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:1.25rem;">';
+    if (curPage > 1) {
+      html += '<a class="btn btn-secondary btn-sm" data-live-page="' + (curPage - 1) + '" href="' + escapeHtml(makeHref(curPage - 1)) + '">&larr; Trang trước</a>';
+    }
+    for (var p = 1; p <= totalPages; p++) {
+      html += '<a class="btn ' + (p === curPage ? 'btn-primary' : 'btn-secondary') + ' btn-sm" data-live-page="' + p + '" href="' + escapeHtml(makeHref(p)) + '"' + (p === curPage ? ' aria-current="page"' : '') + '>' + p + '</a>';
+    }
+    if (curPage < totalPages) {
+      html += '<a class="btn btn-secondary btn-sm" data-live-page="' + (curPage + 1) + '" href="' + escapeHtml(makeHref(curPage + 1)) + '">Trang sau &rarr;</a>';
+    }
+    html += '</nav>';
+    return html;
+  }
+
+  function runLiveGalleryFilter(queryText, immediate, pageNum) {
     if (!liveForm || !liveResultsBody || !liveHeading) return;
     var q = String(queryText || '').trim();
+    var targetPage = Math.max(1, parseInt(pageNum, 10) || 1);
 
     if (quickChips) {
       quickChips.hidden = q.length > 0;
@@ -304,6 +331,7 @@
       var params = new URLSearchParams();
       params.set('q', q);
       params.set('limit', String(f.limit));
+      params.set('page', String(targetPage));
       if (f.collection) params.set('collection', f.collection);
       if (f.license) params.set('license', f.license);
       if (f.orientation) params.set('orientation', f.orientation);
@@ -328,12 +356,28 @@
             return;
           }
           var items = data.results || [];
-          liveHeading.textContent = 'Kết quả cho "' + q + '" (' + items.length + ' ảnh)';
+          var totalMatches = typeof data.total_matches === 'number' ? data.total_matches : items.length;
+          var curPage = typeof data.page === 'number' ? data.page : targetPage;
+          var totalPages = typeof data.total_pages === 'number' ? data.total_pages : 1;
+          liveHeading.textContent =
+            'Kết quả cho "' + q + '" (' + totalMatches + ' ảnh' +
+            (totalPages > 1 ? ' · trang ' + curPage + '/' + totalPages : '') + ')';
           if (liveMeta) {
             liveMeta.textContent = 'Đã lọc tự động theo độ khớp cao · ' + (data.latency_ms || 0) + ' ms';
             liveMeta.hidden = false;
           }
-          liveResultsBody.innerHTML = renderGalleryCards(items);
+          liveResultsBody.innerHTML = renderGalleryCards(items) + renderSearchPagination(q, f, curPage, totalPages);
+          liveResultsBody.querySelectorAll('a[data-live-page]').forEach(function (link) {
+            link.addEventListener('click', function (ev) {
+              ev.preventDefault();
+              var nextP = parseInt(link.getAttribute('data-live-page') || '1', 10) || 1;
+              runLiveGalleryFilter(q, true, nextP);
+              var sectionEl = document.getElementById('gallery-results-section');
+              if (sectionEl && sectionEl.scrollIntoView) {
+                sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            });
+          });
           syncSavedButtons();
 
           try {
@@ -346,7 +390,8 @@
             else nextUrl.searchParams.delete('license');
             if (f.orientation) nextUrl.searchParams.set('orientation', f.orientation);
             else nextUrl.searchParams.delete('orientation');
-            nextUrl.searchParams.delete('page');
+            if (curPage > 1) nextUrl.searchParams.set('page', String(curPage));
+            else nextUrl.searchParams.delete('page');
             window.history.replaceState({}, '', nextUrl.pathname + '?' + nextUrl.searchParams.toString());
           } catch (e) {}
         })

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(absolute_url('/assets/style.css?v=7')) ?>">
+  <link rel="stylesheet" href="<?= e(absolute_url('/assets/style.css?v=9')) ?>">
   <style>
     body { background: #F5F5F7; padding: 1rem; }
     .embed-bar {

@@ -52,6 +52,16 @@ NEG_VISION_PENALTY_Z = 0.65
 NEG_LEXICAL_PENALTY_Z = 1.40
 EXACT_LEX_KEEP_MIN = 0.86
 EXACT_LEX_KEEP_SCORE_FLOOR = 0.58
+# Bảo toàn kết quả khớp thị giác mạnh (Vision-Floor Fusion):
+# - Khi AI SigLIP nhìn ảnh cực kỳ chắc chắn nhưng tiêu đề/mô tả bị đặt lệch hoặc thiếu từ khóa,
+#   giữ sàn điểm theo thị giác để ảnh vẫn xuất hiện; không làm ảnh hưởng truy vấn đa thuộc tính / không dấu.
+STRONG_VISION_MIN_Z = 2.0
+STRONG_VISION_MIN_COS = 0.065
+STRONG_VISION_MIN_PROB = 0.005
+STRONG_VISION_HIGH_Z = 2.6
+STRONG_VISION_HIGH_COS = 0.052
+STRONG_VISION_HIGH_PROB = 0.001
+STRONG_VISION_Z_WEIGHT = 0.88
 
 
 def _compute_vision_branch_scores(
@@ -418,7 +428,21 @@ class VectorIndexStore:
             else:  # hybrid (trộn trên thang chuẩn hóa để tránh nhánh text-text lấn át nhánh ảnh-chữ)
                 if m_score is not None and m_std >= 1e-6 and ref_size >= 2:
                     m_z = (m_score - m_mean) / m_std
-                    combined_z = alpha * float(v_z[idx]) + (1.0 - alpha) * m_z
+                    vz_val = float(v_z[idx])
+                    combined_z = alpha * vz_val + (1.0 - alpha) * m_z
+                    # Vision-Floor Fusion 2 tầng: ảnh thật sự khớp mạnh về thị giác vẫn xuất hiện
+                    # dù tiêu đề/mô tả đặt khác hoàn toàn; ảnh vừa khớp hình vừa đúng mô tả vẫn xếp trên.
+                    is_strong_vision = (
+                        (vz_val >= STRONG_VISION_MIN_Z and v_score >= STRONG_VISION_MIN_COS and siglip_prob >= STRONG_VISION_MIN_PROB)
+                        or (
+                            len(norm_subs) < 2
+                            and vz_val >= STRONG_VISION_HIGH_Z
+                            and v_score >= STRONG_VISION_HIGH_COS
+                            and siglip_prob >= STRONG_VISION_HIGH_PROB
+                        )
+                    )
+                    if is_strong_vision:
+                        combined_z = max(combined_z, STRONG_VISION_Z_WEIGHT * vz_val)
                     if norm_negs or neg_clauses:
                         neg_penalty_z = NEG_VISION_PENALTY_Z * max(0.0, float(neg_v_z[idx])) + NEG_LEXICAL_PENALTY_Z * neg_lex
                         combined_z -= neg_penalty_z

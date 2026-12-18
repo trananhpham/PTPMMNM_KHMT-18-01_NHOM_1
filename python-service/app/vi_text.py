@@ -52,7 +52,7 @@ VI_SYNONYM_GROUPS: tuple[tuple[str, ...], ...] = (
     ("laptop", "máy tính xách tay", "macbook", "notebook"),
     ("máy tính", "máy vi tính", "pc", "desktop", "màn hình máy tính"),
     ("bảng trắng", "whiteboard", "bảng viết bút lông"),
-    ("phòng máy", "phòng máy tính", "phòng lab", "phòng thực hành"),
+    ("phòng máy", "phòng máy tính", "phòng lab", "phòng thực hành máy tính"),
     ("lớp học", "phòng học", "giảng đường"),
     ("thư viện", "phòng đọc"),
     ("giá sách", "kệ sách", "tủ sách"),
@@ -429,7 +429,9 @@ def prepare_clause(
         t1, t2 = q_tokens[i], q_tokens[i + 1]
         a1 = q_ascii[i] if i < len(q_ascii) else strip_accents_vi(t1)
         a2 = q_ascii[i + 1] if (i + 1) < len(q_ascii) else strip_accents_vi(t2)
-        if t1 in VI_STOPWORDS and t2 in VI_STOPWORDS:
+        if (t1 in VI_STOPWORDS or t2 in VI_STOPWORDS) or (
+            not q_accented and (a1 in VI_STOPWORDS_ASCII or a2 in VI_STOPWORDS_ASCII)
+        ):
             continue
         bg = f"{t1} {t2}"
         if bg in seen_bi:
@@ -581,7 +583,10 @@ def _score_prepared_clause(pc: PreparedClause, doc: PreprocessedDoc, avg_dl: flo
             elif abg in doc.full_ascii_bigrams:
                 bi_credit += ascii_factor
         bi_score = bi_credit / len(pc.content_bi_spans)
-        base_score = 0.82 * unigram_score + 0.18 * bi_score
+        # Ưu tiên cụm từ ghép tiếng Việt liền kề (28%) và giảm mạnh điểm khớp âm tiết rời lẻ loi ('xe máy' ≠ 'phòng máy', 'bảng mạch' ≠ 'bảng trắng')
+        base_score = 0.72 * unigram_score + 0.28 * bi_score
+        if bi_score == 0.0 and unigram_score < 0.85:
+            base_score *= 0.55
     else:
         base_score = unigram_score
 

@@ -301,4 +301,35 @@ def test_small_collection_zscore_anchored_to_global_vault():
     assert food_res == []
 
 
+def test_strong_vision_surfaces_image_even_with_unrelated_title():
+    """Vision-Floor Fusion: ảnh khớp thị giác mạnh (có cây) vẫn xuất hiện dù đặt tên không liên quan ('hôm nay trời đẹp')."""
+    store = VectorIndexStore()
+    docs = [
+        # Ảnh khớp cả thị giác lẫn mô tả -> phải đứng #1
+        ("tree-matched", [0.95, 0.05, 0.0, 0.0], [0.95, 0.05, 0.0, 0.0], "Cây xanh lớn trên đồi cỏ"),
+        # Ảnh khớp thị giác rất mạnh nhưng đặt tên hoàn toàn không liên quan -> vẫn phải xuất hiện ở #2
+        ("tree-wrong-title", [0.92, 0.08, 0.0, 0.0], [0.02, 0.90, 0.05, 0.03], "hôm nay trời đẹp"),
+    ]
+    # Thêm 14 ảnh nền chủ đề khác để phân phối Z-score sát thực tế kho ảnh lớn
+    for i in range(14):
+        docs.append((f"bg-{i}", [0.01, 0.05, 0.70, 0.70], [0.01, 0.05, 0.70, 0.70], f"Phòng họp và bàn ghế số {i}"))
+    store.bulk_load(docs)
+
+    q = np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    _, results = store.search(
+        query_vector=q,
+        prob_fn=_dummy_prob,
+        query_text="cây",
+        top_k=10,
+        mode="hybrid",
+        alpha=0.50,
+        min_score=0.05,
+        min_siglip_prob=0.005,
+        min_hybrid_score=0.85,
+        apply_threshold=True,
+    )
+    ids = [r["image_id"] for r in results]
+    assert ids == ["tree-matched", "tree-wrong-title"]
+
+
 

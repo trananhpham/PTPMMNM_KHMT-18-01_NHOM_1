@@ -131,7 +131,12 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;">
     <h2 id="results-heading" style="margin:0;font-size:1.12rem;">
       <?php if ($query !== ''): ?>
-        Kết quả cho "<?= e($query) ?>" (<?= count($items) ?> ảnh)
+        <?php
+          $matchedTotal = is_array($pagination ?? null) ? (int) ($pagination['total'] ?? count($items)) : count($items);
+          $matchedPages = is_array($pagination ?? null) ? (int) ($pagination['total_pages'] ?? 1) : 1;
+          $matchedCurPage = is_array($pagination ?? null) ? (int) ($pagination['page'] ?? 1) : 1;
+        ?>
+        Kết quả cho "<?= e($query) ?>" (<?= $matchedTotal ?> ảnh<?= $matchedPages > 1 ? ' · trang ' . $matchedCurPage . '/' . $matchedPages : '' ?>)
       <?php else: ?>
         Ảnh đang công bố (hiển thị <?= count($items) ?><?= isset($totalPublishedCount) ? ' / ' . (int) $totalPublishedCount : '' ?> ảnh)
         <?php if (isset($totalPublishedCount) && $totalPublishedCount > count($items)): ?>
@@ -232,12 +237,16 @@
         $curPage = (int) $pagination['page'];
         $totalPages = (int) $pagination['total_pages'];
         $baseQuery = [
+            'q' => $query,
             'collection' => $activeCollection['slug'] ?? '',
             'license' => $licenseCode,
             'orientation' => $orientation ?? '',
             'sort' => $sort ?? 'newest',
             'limit' => $limit,
         ];
+        if ($query === '') {
+            unset($baseQuery['q']);
+        }
       ?>
       <nav aria-label="Phân trang kho ảnh" style="display:flex;justify-content:center;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:1.25rem;">
         <?php if ($curPage > 1): ?>
